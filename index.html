@@ -348,7 +348,7 @@ function openPerson(p,Y=T.y){
     if(s.stories&&s.stories.length){ ab.append(el("h3",null,"סיפורים")); for(const st of s.stories){ const d=el("details"); d.append(el("summary",null,st.title), el("p",null,st.text)); if(st.source) d.append(el("div","src",st.source)); ab.append(d); } }
     if(s.bio){ ab.append(el("h3",null,"קורות חיים")); ab.append(el("p",null,s.bio)); }   /* מוצג רק למי שעוד אין לו תיאור מאוחד */
     b.append(ab); }
-  const acts=el("div","acts"); const f=el("button","btn primary","תיקון או השלמה"); f.onclick=()=>{ if(FILL_URL) location.href=FILL_URL+"?p="+encodeURIComponent(p.id); };
+  const acts=el("div","acts"); const f=el("button","btn primary","תיקון או השלמה"); f.onclick=()=>{ if(FILL_URL) location.href=FILL_URL+"?p="+encodeURIComponent(p.id)+"&from=cal"; };
   if(FILL_URL) acts.append(f); const c=el("button","btn","סגירה"); c.onclick=()=>$("dlg").close(); acts.append(c); b.append(acts);
   if(!$("dlg").open) $("dlg").showModal(); $("dlg").scrollTop=0;
 }
