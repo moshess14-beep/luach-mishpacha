@@ -64,6 +64,7 @@ dialog::backdrop{background:rgba(40,35,25,.45)}
 .dlg .k{color:var(--muted);font-size:.8rem;display:block}
 .dlg .ev{border-radius:8px;padding:6px 10px;margin:6px 0}
 .dlg .warn{font-size:.82rem;color:#8a5a00;background:#fff4d6;border-radius:6px;padding:4px 8px;margin-top:4px}
+.plink{background:none;border:0;padding:0;font:inherit;color:var(--birth);text-decoration:underline;cursor:pointer}.kid{margin:2px 0}
 .dlg .acts{display:flex;gap:8px;justify-content:flex-start;margin-top:14px;flex-wrap:wrap}
 form.sug{display:grid;gap:8px}
 form.sug label{font-size:.85rem;color:var(--muted);display:grid;gap:3px}
@@ -216,8 +217,13 @@ function openPerson(p,Y=T.y){
   b.append(el("h3",null,p.name+(p.nee?` (לבית ${p.nee})`:"")+(p.dead?" ז״ל":"")));
   b.append(el("div","sub",`${p.branch} · ${p.rel}`));
   const row=(k,v)=>{ if(!v)return; const r=el("div","row"); r.append(el("span","k",k)); r.append(document.createTextNode(v)); b.append(r); };
-  row("הורים",names(p.parents)); row("בן/בת זוג",names(p.spouses));
-  row("ילדים",DATA.people.filter(c=>c.parents.includes(p.id)).map(c=>c.name).join(", "));
+  /* הורים, בן/בת זוג וילדים לחיצים: לחיצה פותחת את הכרטיס של אותו אדם */
+  const link=q=>{ const a=el("button","plink",q.name+(q.dead?" ז״ל":"")); a.type="button"; a.onclick=()=>openPerson(q,Y); return a; };
+  const dateOf=q=>{ const e=birthOf(q); return e?gem(e.d)+" ב"+(e.y?mName(e.y,e.m):MN[e.m])+(e.y?" "+gem(e.y%1000):"")+(e.sure?"":" ?"):"תאריך חסר"; };
+  const lrow=(k,list,withDate)=>{ list=list.filter(Boolean); if(!list.length) return; const r=el("div","row"); r.append(el("span","k",k));
+    list.forEach((q,i)=>{ if(withDate){ const d=el("div","kid"); d.append(link(q), el("span","sub"," · "+dateOf(q))); r.append(d); } else { if(i) r.append(document.createTextNode(" ו")); r.append(link(q)); } }); b.append(r); };
+  lrow("הורים",p.parents.map(id=>P[id])); lrow("בן/בת זוג",p.spouses.map(id=>P[id]));
+  lrow("ילדים",DATA.people.filter(c=>c.parents.includes(p.id)),true);
   const evs=EV.filter(e=>e.ids.includes(p.id)); evs.forEach(e=>b.append(evLine(e,Y)));
   if(!evs.some(e=>e.kind==="לידה")) b.append(el("div","warn","תאריך הלידה חסר."));
   row("הערות",p.notes);
