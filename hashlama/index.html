@@ -24,14 +24,14 @@ input,select,textarea{padding:9px 10px;border:1px solid var(--line);border-radiu
 #results small{color:var(--muted)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .chips button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
-h2.step{font-size:1.05rem;color:var(--accent);margin:18px 0 4px}.prow .role{flex-basis:100%;order:9}a.btn{text-decoration:none;display:inline-block}
+h2.step{font-size:1.05rem;color:var(--accent);margin:18px 0 4px}.btn.ren{padding:1px 7px;font-size:.8rem;opacity:.7}.prow .role{flex-basis:100%;order:9}a.btn{text-decoration:none;display:inline-block}
 .unit{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:10px 0;overflow:hidden}
 .unit>h3{margin:0;padding:8px 12px;background:#efe9da;font-size:1rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .unit>h3 .cnt{margin-inline-start:auto;font-size:.8rem;font-weight:400}
 .unit .kids{margin-inline-start:14px;border-inline-start:2px solid var(--line);padding-inline-start:8px}
 .prow{padding:8px 12px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .prow .nm{font-weight:600;min-width:7em}
-.prow .role{font-size:.75rem;color:var(--muted)}
+.btn.ren{padding:1px 7px;font-size:.8rem;opacity:.7}.prow .role{font-size:.75rem;color:var(--muted)}
 .tag{font-size:.82rem;border-radius:999px;padding:2px 10px}
 .tag.ok{background:var(--okbg);color:var(--ok)} .tag.miss{background:var(--missbg);color:var(--miss)} .tag.new{background:var(--newbg);color:var(--new)}
 .prow .sp{flex:1}
@@ -119,6 +119,7 @@ function rebuild(){
   EV=DATA.events.map(e=>({...e,by:null}));
   // שורה: [זמן, מי, מזהה, שם, סוג, יום, חודש, שנה, עברי, לועזי, אחרי שקיעה, טקסט, קשור, מזהה שורה]
   for(const r of SUBS){ const [ts,by,id,name,kind,d,m,y,,,,text,rel,rowId]=r; const info={by,ts}; const cert=/^\[בספק\]/.test(String(text||""))?"בספק":"ודאי";
+    if(kind==="שינוי שם"){ if(P[id]&&String(name).trim()) P[id].name=String(name).trim(); continue; }
     if(String(kind).startsWith("חופשי:")){ const nid=String(rowId), k2=String(kind).slice(6); if(P[nid]||!d||!m) continue;
       P[nid]={id:nid,name:String(name),nee:"",g:1,rel:String(text||"").replace(/^\[בספק\]\s*/,""),branch:"נוספו ע״י המשפחה",parents:[],spouses:[],dead:k2==="פטירה",notes:"",added:info};
       EV.push({kind:k2,ids:[nid],d:+d,m:+m,y:+y||0,cert,by:info}); continue; }
@@ -198,7 +199,8 @@ function row(p,kind,st,partner,wide){
   const e=evOf(kind,p.id,partner?.id), r=el("div","prow"); st.total++;
   if(wide){ const who=p.parents.length?"ילד/ה של "+p.parents.map(x=>P[x]?.name).filter(Boolean).join(" ו"):p.spouses.length&&P[p.spouses[0]]?"בן/בת זוג של "+P[p.spouses[0]].name:""; r.dataset.who=who; }
   const title=kind==="נישואין"?"יום הנישואין · "+couple(p.name,partner.name):kind==="פטירה"?p.name+" ז״ל · פטירה":p.name;
-  r.append(el("span","nm",title)); if(kind==="לידה"&&p.added) r.append(el("span","tag new","חדש"+fmtBy(p.added)));
+  r.append(el("span","nm",title));
+  if(kind==="לידה"){ const eb=el("button","btn small ren","✎"); eb.title="שינוי שם"; eb.setAttribute("aria-label","שינוי שם של "+p.name); eb.onclick=()=>{editing={mode:"name",pid:p.id};render()}; r.append(eb); } if(kind==="לידה"&&p.added) r.append(el("span","tag new","חדש"+fmtBy(p.added)));
   if(wide&&r.dataset.who) r.append(el("span","role",r.dataset.who));
   r.append(el("span","sp"));
   if(wide){ const sk=el("button","btn small","לא יודע/ת"); sk.onclick=()=>{skipped.add(p.id);editing=null;render()}; r.append(sk); }
@@ -206,6 +208,7 @@ function row(p,kind,st,partner,wide){
     r.append(el("span","tag "+(full?"ok":"miss"),hebTxt(e.y,e.m,e.d)+(e.y?"":" · שנה חסרה")+(e.cert==="בספק"?" · בספק":e.y&&e.cert!=="ודאי"?" · לאימות":"")+fmtBy(e.by)));
     const b=el("button","btn small",full?"תיקון":"השלמה"); b.onclick=()=>{editing={mode:"date",pid:p.id,kind,partner:partner?.id,pre:e};render()}; r.append(b);
   } else { st.miss++; r.append(el("span","tag miss","חסר")); const b=el("button","btn small primary","הוספת תאריך"); b.onclick=()=>{editing={mode:"date",pid:p.id,kind,partner:partner?.id};render()}; r.append(b); }
+  if(kind==="לידה"&&editing&&editing.mode==="name"&&editing.pid===p.id) r.append(editor(p,"name"));
   if(editing&&editing.mode==="date"&&editing.pid===p.id&&editing.kind===kind) r.append(editor(p,"date",kind,partner,editing.pre));
   return r;
 }
@@ -270,8 +273,9 @@ function editor(p,mode,kind,partner,pre){
   const ed=el("div","editor"); let getDate=null, nameIn=null, noteIn=null;
   if(mode==="child"||mode==="spouse"){ const l=el("div","line"); l.append(el("label",null,mode==="child"?"שם הילד/ה:":"שם בן/בת הזוג:")); nameIn=el("input"); nameIn.placeholder="שם מלא"; l.append(nameIn); ed.append(l); getDate=dateFields(ed); setTimeout(()=>nameIn.focus(),20); }
   else if(mode==="date") getDate=dateFields(ed,pre);
+  else if(mode==="name"){ const l=el("div","line"); l.append(el("label",null,"השם הנכון:")); nameIn=el("input"); nameIn.value=p.name; nameIn.style.flex="1"; l.append(nameIn); ed.append(l); setTimeout(()=>{nameIn.focus();nameIn.select()},20); }
   const ln=el("div","line"); noteIn=el("input"); noteIn.placeholder=mode==="note"?"מה לתקן? (שם, שם משפחה, קשר, כל דבר)":"הערה (לא חובה)"; noteIn.style.flex="1"; ln.append(noteIn); ed.append(ln);
-  let doubt=null; if(mode!=="note"){ const dl=el("label"), l=el("div","line"); doubt=el("input"); doubt.type="checkbox"; dl.append(doubt,document.createTextNode(" לא בטוח/ה בתאריך (בספק)")); l.append(dl); ed.append(l); }
+  let doubt=null; if(mode!=="note"&&mode!=="name"){ const dl=el("label"), l=el("div","line"); doubt=el("input"); doubt.type="checkbox"; dl.append(doubt,document.createTextNode(" לא בטוח/ה בתאריך (בספק)")); l.append(dl); ed.append(l); }
   const err=el("div","err"); ed.append(err);
   const acts=el("div","line"), ok=el("button","btn primary","שמירה"), no=el("button","btn","ביטול"); acts.append(ok,no); ed.append(acts);
   no.onclick=()=>{editing=null;render()};
@@ -284,6 +288,8 @@ function editor(p,mode,kind,partner,pre){
       r=[by,rowId,nm,mode==="child"?"ילד חדש":"בן זוג חדש",dt.d,dt.m,dt.y,dt.heb,dt.civil,dt.sun,nt,p.id,rowId]; }
     else if(mode==="date"){ if(!dt.d||!dt.m){ err.textContent="נא לבחור יום וחודש (או תאריך לועזי)."; return; }
       r=[by,p.id,p.name,kind,dt.d,dt.m,dt.y,dt.heb,dt.civil,dt.sun,nt,partner?.id||"",rowId]; }
+    else if(mode==="name"){ const nm=nameIn.value.trim(); if(nm.length<2||nm===p.name){ err.textContent="נא לכתוב את השם הנכון."; return; }
+      r=[by,p.id,nm,"שינוי שם","","","","","","",("שם קודם: "+p.name+(noteIn.value.trim()?" · "+noteIn.value.trim():"")),"",rowId]; }
     else { if(noteIn.value.trim().length<2){ err.textContent="נא לכתוב מה לתקן."; return; } r=[by,p.id,p.name,"תיקון","","","","","","",noteIn.value.trim(),"",rowId]; }
     ok.disabled=true; ok.textContent="שומר…";
     try{ SUBS=await api.submit([r.slice(0,13)]); editing=null; rebuild(); render(); toast("נשמר ונכנס ללוח. תודה!"); }
