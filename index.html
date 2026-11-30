@@ -208,7 +208,7 @@ const names=ids=>ids.map(id=>P[id]?.name).filter(Boolean).join(" ו");
 function evLine(e,Y){ const o=occurs(e,Y), rd=toRD(Y,o.m,o.d), box=el("div","ev t-"+e.t);
   box.append(el("b",null,`${e.kind==="פטירה"?"אזכרה":e.kind==="נישואין"?"יום נישואין":"יום הולדת"}${e.ids.length>1?" · "+label(e):""}: ${gem(e.d)} ב${e.y?mName(e.y,e.m):MN[e.m]}${e.y?" "+gem(e.y%1000):""}`));
   box.append(el("div",null,`השנה (${gem(Y%1000)}): ${gTxt(rd)}${yearsTxt(e,Y)?" · "+yearsTxt(e,Y):""}`));
-  if(!e.sure) box.append(el("div","warn","לא ודאי: "+e.cert+(e.alt?` · ייתכן ${e.alt}`:"")));
+  if(!e.y) box.append(el("div","warn","שנה חסרה. אפשר להשלים אותה בכפתור למטה.")); if(!e.sure) box.append(el("div","warn","לא ודאי: "+e.cert+(e.alt?` · ייתכן ${e.alt}`:"")));
   if(e.note) box.append(el("div","sub",e.note)); return box; }
 function openPerson(p,Y=T.y){
   const b=$("dlgBody"); b.replaceChildren();
