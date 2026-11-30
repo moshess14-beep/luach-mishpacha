@@ -292,6 +292,7 @@ function applySubs(subs){ let n=0;
                               :{id:nid,name:String(name),nee:"",g:base.g,rel:"בן/בת זוג",branch:base.branch,parents:[],spouses:[rel],dead:false,notes:""};
       if(kind!=="ילד חדש") base.spouses.push(nid); DATA.people.push(np); P[nid]=np; n++;
       if(d&&m) DATA.events.push({kind:"לידה",ids:[nid],d:+d,m:+m,y:+y||0,cert,alt:"",note});
+    } else if(kind==="שינוי שם"){ if(P[id]&&String(name).trim()){ P[id].name=String(name).trim(); n++; }
     } else if(["לידה","נישואין","פטירה"].includes(kind)){ if(!P[id]||!d||!m) continue; const ids=kind==="נישואין"?[id,String(rel)].filter(x=>P[x]):[id];
       DATA.events=DATA.events.filter(e=>!(e.kind===kind&&e.ids[0]===ids[0]&&(kind!=="נישואין"||e.ids[1]===ids[1])));
       DATA.events.push({kind,ids,d:+d,m:+m,y:+y||0,cert,alt:"",note}); n++; } }
