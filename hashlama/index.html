@@ -7,11 +7,10 @@
 <title>השלמת תאריכים · משפחת הס</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* אותו עולם של הלוח: נייר לבן, קווי טוש כחולים; מה שחסר מסומן במרקר צהוב */
-:root{color-scheme:light;--paper:#fcfbf7;--desk:#eef0f3;--ink:#1c2740;--soft:#5d6780;--rule:#2c5fb5;--rule-soft:#c9d7ef;--ok:#1f6a4d;--bad:#a3324f;--mark:#fff3b8;
---display:"Frank Ruhl Libre","David Libre","Times New Roman",serif;--body:"Assistant","Segoe UI","Arial Hebrew",Arial,sans-serif}
+:root{color-scheme:light;--paper:rgb(252,250,248);--desk:rgb(252,250,248);--ink:rgb(36,33,40);--soft:#68606b;--rule:rgb(138,52,84);--rule-soft:#e0d3d6;--ok:#2d6a4a;--bad:#9b1c31;--mark:rgb(247,232,235);--display:"Rubik","Segoe UI",Arial,sans-serif;--body:"Rubik","Segoe UI","Arial Hebrew",Arial,sans-serif}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--desk);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
@@ -69,6 +68,16 @@ h2.step{font-family:var(--display);font-weight:700;font-size:1.35rem;line-height
 #toast.on{opacity:1}
 @media (max-width:560px){.prow .sp{flex-basis:100%;height:0}.prow>.sp~.btn.small{margin-inline-start:auto}.prow .role{order:0}.btn.small{padding:7px 11px}.unit .kids{padding-inline-start:6px}input,select{font-size:16px}}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+/* התאמה לעיצוב האלבום */
+main{box-shadow:none}h1{font-weight:700;font-size:1.5rem;border-bottom:1px solid var(--rule-soft)}
+.btn.primary:hover{background:#6d2641}:focus-visible{outline:3px solid var(--rule)}
+input:not([type=checkbox]),select,.btn{min-height:44px;border-radius:8px}.btn.ren{min-height:40px}
+.box{border:0;background:var(--mark);border-radius:14px}.box label b{font-size:1.25rem;display:block}.box .sub{display:block;margin-top:2px}
+#results li button:hover{background:#fff}h2.step{font-size:1.2rem}
+.unit{border:1px solid var(--rule-soft);border-radius:12px;background:#fffefd}.unit>h3{font-weight:600;font-size:1.08rem}
+.prow .nm{font-weight:600;overflow-wrap:anywhere}.tag{border-radius:5px;padding:2px 8px}.tag.miss{color:#6d2641}
+.editor{background:var(--mark);border:0;border-radius:10px}.editor .who4{font-weight:600;font-size:1.05rem}.editor .help{color:#544b56;font-size:.9rem}
+.err{font-size:1rem}#toast{font-weight:600}
 </style>
 </head>
 <body>
@@ -80,7 +89,7 @@ h2.step{font-family:var(--display);font-weight:700;font-size:1.35rem;line-height
   <div class="sub" id="whoLine" hidden>ממלא/ת: <b id="whoName"></b> · <button type="button" class="linkish" id="notMe">זה לא אני</button></div>
 
   <div class="box" id="pick">
-    <label for="q" id="qLabel"></label><br>
+    <label for="q" id="qLabel"></label>
     <input id="q" type="search" placeholder="הקלידו שם…">
     <ul id="results"></ul>
   </div>
@@ -183,7 +192,7 @@ function showResults(){ const q=$("q").value.trim(), ul=$("results"); ul.replace
 /* שדה אחד: בפעם הראשונה שואלים "מי אתם", אחר כך רק על מי ממלאים */
 let askWho=true, pending=null;
 function setWho(name,id){ $("filler").value=name; LS.set("hessFiller",name); LS.set("hessMe",id||""); $("whoName").textContent=name; $("whoLine").hidden=!name; }
-function ask(who){ askWho=who; $("qLabel").innerHTML=who?"<b>מי אתם?</b> הקלידו את השם ובחרו מהרשימה:":"<b>על מי למלא?</b> הקלידו שם ובחרו מהרשימה:";
+function ask(who){ askWho=who; $("qLabel").innerHTML=who?"<b>מי ממלא את הטופס?</b><span class=sub>השם נרשם ליד מה שתמלאו. מקלידים ובוחרים מהרשימה.</span>":"<b>חפשו בן משפחה כדי לפתוח את המשפחה שלו</b><span class=sub>אפשר למלא גם על אחרים.</span>";
   $("q").value=""; $("results").replaceChildren(); $("view").hidden=true; $("pick").hidden=false; $("q").focus(); }
 function choose(id){ if(askWho){ setWho(P[id].name,id); const g=pending||id; pending=null; open(g); } else open(id); }
 $("notMe").onclick=()=>{ pending=null; setWho("",""); ask(true); };
@@ -213,7 +222,7 @@ function render(){
   const need=[...all].filter(id=>!mine.has(id)&&!skipped.has(id)&&!complete(evOf("לידה",id))).map(id=>P[id]).sort((a,b)=>(near.has(b.id)-near.has(a.id))||(a.g-b.g));
   if(need.length){
     box.append(el("h2","step",`שלב 2 · עוד במשפחה המורחבת (חסרים ${need.length})`));
-    box.append(el("div","sub","יודעים תאריך של מישהו מהרשימה? מלאו, גם אם אתם לא בטוחים (יש סימון ״בספק״). את מי שלא יודעים, מדלגים."));
+    box.append(el("div","sub","יודעים תאריך של מישהו מהרשימה? מלאו, גם אם אתם לא בטוחים (יש סימון ״לאימות״). את מי שלא יודעים, מדלגים."));
     const u=el("div","unit"), st2={miss:0,total:0}, lim=wideAll?need.length:12;
     need.slice(0,lim).forEach(x=>u.append(row(x,"לידה",st2,null,true))); box.append(u);
     if(need.length>lim){ const more=el("button","btn",`הצגת עוד ${need.length-lim}`); more.onclick=()=>{wideAll=true;render()}; box.append(more); }
@@ -249,7 +258,7 @@ function row(p,kind,st,partner,wide){
   r.append(el("span","sp"));
   if(wide){ const sk=el("button","btn small","לא יודע/ת"); sk.onclick=()=>{skipped.add(p.id);editing=null;render()}; r.append(sk); }
   if(e){ const full=complete(e); if(!full) st.miss++;
-    r.append(el("span","tag "+(full?"ok":"miss"),hebTxt(e.y,e.m,e.d)+(e.y?"":" · שנה חסרה")+(e.cert==="בספק"?" · בספק":e.y&&e.cert!=="ודאי"?" · לאימות":"")+fmtBy(e.by)));
+    r.append(el("span","tag "+(full?"ok":"miss"),hebTxt(e.y,e.m,e.d)+(e.y?"":" · שנה חסרה")+(e.cert==="בספק"?" · לאימות":e.y&&e.cert!=="ודאי"?" · לאימות":"")+fmtBy(e.by)));
     const b=el("button","btn small",full?"תיקון":"השלמה"); b.onclick=()=>{editing={mode:"date",pid:p.id,kind,partner:partner?.id,pre:e};render()}; r.append(b);
   } else { st.miss++; r.append(el("span","tag miss","חסר")); const b=el("button","btn small primary","הוספת תאריך"); b.onclick=()=>{editing={mode:"date",pid:p.id,kind,partner:partner?.id};render()}; r.append(b); }
   if(kind==="לידה"&&editing&&editing.mode==="name"&&editing.pid===p.id) r.append(editor(p,"name"));
@@ -262,9 +271,9 @@ function pickPhoto(p){
   const by=$("filler").value.trim(); if(by.length<2){ toast("רגע, קודם נדע מי ממלא"); pending=me; ask(true); return; }
   const inp=el("input"); inp.type="file"; inp.accept="image/*";
   inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return; toast("מעלה תמונה…");
-    try{ const bmp=await createImageBitmap(f); const s=Math.min(1,480/Math.max(bmp.width,bmp.height)); const c=document.createElement("canvas");
+    try{ const bmp=await createImageBitmap(f); const s=Math.min(1,1100/Math.max(bmp.width,bmp.height)); const c=document.createElement("canvas");
       c.width=Math.round(bmp.width*s); c.height=Math.round(bmp.height*s); c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
-      const data=c.toDataURL("image/jpeg",0.78).split(",")[1]; LS.set("hessFiller",by);
+      let data="", qy=.84; do{ data=c.toDataURL("image/jpeg",qy).split(",")[1]; qy-=.08; }while(data.length>210000&&qy>.1); if(data.length>218000) throw new Error("too big"); LS.set("hessFiller",by);
       SUBS=await api.photo({by,id:p.id,name:p.name,data}); rebuild(); render(); toast("התמונה נשמרה. תודה!"); }
     catch(x){ toast("העלאת התמונה נכשלה. נסו תמונה אחרת."); } };
   inp.click();
@@ -328,11 +337,14 @@ function dateFields(ed,pre){
 }
 function editor(p,mode,kind,partner,pre){
   const ed=el("div","editor"); let getDate=null, nameIn=null, noteIn=null;
+  const what=kind==="לידה"?"יום הולדת של ":kind==="פטירה"?"תאריך הפטירה של ":"";
+  ed.append(el("div","who4",mode==="date"?(kind==="נישואין"?"יום הנישואין של "+couple(p.name,partner.name):what+p.name):mode==="child"?"ילד או ילדה חדשים של "+p.name:mode==="spouse"?"בן או בת זוג של "+p.name:mode==="name"?"שינוי השם של "+p.name:"הערה על "+p.name));
+  if(mode!=="name"&&mode!=="note") ed.append(el("div","help",(mode==="date"?"":"התאריך הוא יום ההולדת. ")+"יום וחודש מספיקים. אם השנה לא ידועה, משאירים אותה ריקה."));
   if(mode==="child"||mode==="spouse"){ const l=el("div","line"); l.append(el("label",null,mode==="child"?"שם הילד/ה:":"שם בן/בת הזוג:")); nameIn=el("input"); nameIn.placeholder="שם מלא"; l.append(nameIn); ed.append(l); getDate=dateFields(ed); setTimeout(()=>nameIn.focus(),20); }
   else if(mode==="date") getDate=dateFields(ed,pre);
   else if(mode==="name"){ const l=el("div","line"); l.append(el("label",null,"השם הנכון:")); nameIn=el("input"); nameIn.value=p.name; nameIn.style.flex="1"; l.append(nameIn); ed.append(l); setTimeout(()=>{nameIn.focus();nameIn.select()},20); }
   const ln=el("div","line"); noteIn=el("input"); noteIn.placeholder=mode==="note"?"מה לתקן? (שם, שם משפחה, קשר, כל דבר)":"הערה (לא חובה)"; noteIn.style.flex="1"; ln.append(noteIn); ed.append(ln);
-  let doubt=null; if(mode!=="note"&&mode!=="name"){ const dl=el("label"), l=el("div","line"); doubt=el("input"); doubt.type="checkbox"; dl.append(doubt,document.createTextNode(" לא בטוח/ה בתאריך (בספק)")); l.append(dl); ed.append(l); }
+  let doubt=null; if(mode!=="note"&&mode!=="name"){ const dl=el("label"), l=el("div","line"); doubt=el("input"); doubt.type="checkbox"; dl.append(doubt,document.createTextNode(" לא בטוח לגמרי, לסמן ״לאימות״")); l.append(dl); ed.append(l); }
   const err=el("div","err"); ed.append(err);
   const acts=el("div","line"), ok=el("button","btn primary","שמירה"), no=el("button","btn","ביטול"); acts.append(ok,no); ed.append(acts);
   no.onclick=()=>{editing=null;render()};
@@ -350,7 +362,7 @@ function editor(p,mode,kind,partner,pre){
     else { if(noteIn.value.trim().length<2){ err.textContent="נא לכתוב מה לתקן."; return; } r=[by,p.id,p.name,"תיקון","","","","","","",noteIn.value.trim(),"",rowId]; }
     ok.disabled=true; ok.textContent="שומר…";
     try{ SUBS=await api.submit([r.slice(0,13)]); editing=null; rebuild(); render(); toast("נשמר ונכנס ללוח. תודה!"); }
-    catch(x){ ok.disabled=false; ok.textContent="שמירה"; err.textContent="השמירה נכשלה. נסו שוב בעוד רגע."; }
+    catch(x){ ok.disabled=false; ok.textContent="שמירה"; err.setAttribute("role","alert"); err.textContent="לא נשמר. מה שמילאתם עדיין כאן, אפשר ללחוץ שוב על שמירה."; }
   };
   return ed;
 }
@@ -363,7 +375,7 @@ function freeBox(){
   const nm=mk("שם:","שם מלא"), who=mk("מי זה במשפחה:","למשל: אח של סבא ישראל; בן של משה וריקה");
   const lt=el("div","line"); lt.append(el("label",null,"איזה תאריך:")); const kind=el("select"); [["לידה","יום הולדת / לידה"],["פטירה","פטירה (אזכרה)"],["נישואין","יום נישואין"]].forEach(([v,x])=>kind.append(new Option(x,v))); lt.append(kind); ed.append(lt);
   const getDate=dateFields(ed); setTimeout(()=>nm.focus(),20);
-  const dl=el("label"), l=el("div","line"), doubt=el("input"); doubt.type="checkbox"; dl.append(doubt,document.createTextNode(" לא בטוח/ה בתאריך (בספק)")); l.append(dl); ed.append(l);
+  const dl=el("label"), l=el("div","line"), doubt=el("input"); doubt.type="checkbox"; dl.append(doubt,document.createTextNode(" לא בטוח לגמרי, לסמן ״לאימות״")); l.append(dl); ed.append(l);
   const err=el("div","err"); ed.append(err); const acts=el("div","line"), ok=el("button","btn primary","שמירה"), no=el("button","btn","ביטול"); acts.append(ok,no); ed.append(acts); box.append(ed);
   no.onclick=()=>box.replaceChildren();
   ok.onclick=async()=>{ const by=$("filler").value.trim(); if(by.length<2){ pending=me; ask(true); return; }
@@ -372,7 +384,7 @@ function freeBox(){
     const r=[by,rowId,nm.value.trim(),"חופשי:"+kind.value,dt.d,dt.m,dt.y,dt.heb,dt.civil,dt.sun,(doubt.checked?"[בספק] ":"")+who.value.trim(),"",rowId];
     ok.disabled=true; ok.textContent="שומר…";
     try{ SUBS=await api.submit([r]); rebuild(); box.replaceChildren(); if(me) render(); toast("נשמר ונכנס ללוח. תודה!"); }
-    catch(x){ ok.disabled=false; ok.textContent="שמירה"; err.textContent="השמירה נכשלה. נסו שוב בעוד רגע."; } };
+    catch(x){ ok.disabled=false; ok.textContent="שמירה"; err.setAttribute("role","alert"); err.textContent="לא נשמר. מה שמילאתם עדיין כאן, אפשר ללחוץ שוב על שמירה."; } };
   box.scrollIntoView({behavior:"smooth",block:"center"});
 }
 $("freeBtn").onclick=freeBox;
