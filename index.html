@@ -743,35 +743,38 @@ const BRANCH_OF=p=>p.g<=0?(p.branch==="מייסדי המשפחה"?p.branch:"דו
 function goFamily(b){ for(const s of Object.values(TREES)) if(s.full&&s.box.isConnected) setFull(s,false); tryClose(); if($("dlg").open) return; $("search").value=""; goTab("people"); renderPeople(); const all=[...$("people").querySelectorAll("details.br")], d=all.find(x=>x.dataset.b===b); all.forEach(x=>x.open=x===d); if(d) for(const ms of [60,350]) setTimeout(()=>d.scrollIntoView({block:"start"}),ms); }
 
 /* ---------- כתובות ופרטי קשר: נשמרים בלשונית נפרדת, ולא יחד עם התאריכים הגלויים לכול ---------- */
-const CONTACTS_ON=false; let CON=null, conErr="";
+const CONTACTS_ON=true; let CON=null, conErr="", conState="load";
+/* נטען לבד בכניסה. אם בגיליון ייקבע קוד (לשונית הגדרות, B1), תופיע בקשת קוד */
+function initCon(){ if(!CONTACTS_ON||!API_URL) return; conState="load"; loadCon(LS.get("hessCode")||"").then(()=>conState="ok",e=>{ conState=e.code?"code":"fail"; }).then(()=>{ const p=P[$("dlg").dataset.id]; if($("dlg").open&&!editing&&p) openPerson(p,T.y,true); }); }
 const CK={addr:"כתובת",phone:"טלפון",mail:"מייל"};
 function setCon(rows){ CON={}; for(const r of rows){ const [ts,by,id,kind,val]=r; (CON[id]||={})[kind]={v:String(val),by,ts}; } }
-async function loadCon(code){ const j=await fetch(API_URL,{method:"POST",body:JSON.stringify({contacts:{code}})}).then(r=>r.json()); if(!j.ok){ if(/code/.test(j.error||"")) LS.set("hessCode",""); throw new Error(/code/.test(j.error||"")?"הקוד אינו נכון.":/many/.test(j.error||"")?"היו יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.":"לא הצלחנו לטעון. נסו שוב."); } LS.set("hessCode",code); setCon(j.rows); }
+async function loadCon(code){ const j=await fetch(API_URL,{method:"POST",body:JSON.stringify({contacts:{code}})}).then(r=>r.json()); if(!j.ok){ if(/code/.test(j.error||"")) LS.set("hessCode",""); throw Object.assign(new Error(/code/.test(j.error||"")?"הקוד אינו נכון.":/many/.test(j.error||"")?"היו יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.":"לא הצלחנו לטעון. נסו שוב."),{code:/code|many/.test(j.error||"")}); } LS.set("hessCode",code); setCon(j.rows); }
 const conVal=(id,k)=>CON&&CON[id]&&CON[id][CK[k]]&&CON[id][CK[k]].v||"";
 /* הבית המשותף: של בני הזוג, ולמי שאינו נשוי של ההורים. מי שיש לו כתובת משלו, שלו קובעת */
 function homeOf(p){ const sp=p.spouses.map(i=>P[i]).filter(q=>q&&!q.dead); for(const q of [p,...sp]) if(conVal(q.id,"addr")) return {at:q,v:conVal(q.id,"addr"),how:q===p?"own":"spouse"};
   if(!p.spouses.length) for(const i of p.parents) if(P[i]&&!P[i].dead){ const h=homeOf(P[i]); if(h) return {...h,how:"parents"}; } return null; }
 function conSec(p){ if(!CONTACTS_ON||p.dead) return null; const w=el("div","con"); w.append(el("h3",null,"כתובת ופרטי קשר"));
-  if(!CON){ const l=el("div","line"), i=el("input"), b=el("button","pen","הצגה"), er=el("div","err",conErr); i.placeholder="קוד המשפחה"; i.setAttribute("aria-label","קוד המשפחה"); i.autocomplete="off"; b.onclick=async()=>{ b.disabled=true; try{ await loadCon(i.value.trim()); conErr=""; openPerson(p,T.y,true); }catch(e){ er.textContent=e.message||"לא הצלחנו לטעון."; b.disabled=false; } }; i.onkeydown=e=>{ if(e.key==="Enter") b.click(); }; l.append(i,b); w.append(el("div","help","גלוי רק לבני המשפחה. כותבים את הקוד פעם אחת במכשיר."),l,er); }
+  if(!CON&&conState==="load") w.append(el("div","help","טוען…")); else if(!CON&&conState==="fail"){ const b=el("button","add","פרטי הקשר לא נטענו. לנסות שוב"); b.onclick=()=>{ initCon(); openPerson(p,T.y,true); }; w.append(b); }
+  else if(!CON){ const l=el("div","line"), i=el("input"), b=el("button","pen","הצגה"), er=el("div","err",conErr); i.placeholder="קוד המשפחה"; i.setAttribute("aria-label","קוד המשפחה"); i.autocomplete="off"; b.onclick=async()=>{ b.disabled=true; try{ await loadCon(i.value.trim()); conErr=""; openPerson(p,T.y,true); }catch(e){ er.textContent=e.message||"לא הצלחנו לטעון."; b.disabled=false; } }; i.onkeydown=e=>{ if(e.key==="Enter") b.click(); }; l.append(i,b); w.append(el("div","help","גלוי רק לבני המשפחה. כותבים את הקוד פעם אחת במכשיר."),l,er); }
   else { const h=homeOf(p), ph=conVal(p.id,"phone"), ml=conVal(p.id,"mail"), row=(k,n)=>{ const d=el("div","cr"); d.append(el("b",null,k+": "),n); w.append(d); }, a=(t,u)=>{ const x=el("a",null,t); x.href=u; if(/^http/.test(u)){ x.target="_blank"; x.rel="noopener"; } return x; };
     if(h){ const s=el("span"); s.append(a(h.v,"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(h.v)), h.how==="parents"?" (אצל ההורים)":""); row("כתובת",s); }
-    if(ph){ const n=ph.replace(/[^\d+]/g,""), s=el("span"); s.append(a(ph,"tel:"+n)," · ",a("וואטסאפ","https://wa.me/"+n.replace(/^\+/,"").replace(/^0/,"972"))); row("טלפון",s); } if(ml) row("מייל",a(ml,"mailto:"+ml));
+    if(ph){ const n=ph.replace(/[^\d+]/g,""), s=el("span"); const pa=a(ph,"tel:"+n), bd=el("bdi"); bd.dir="ltr"; bd.append(pa); s.append(bd," · ",a("וואטסאפ","https://wa.me/"+n.replace(/^\+/,"").replace(/^0/,"972"))); row("טלפון",s); } if(ml) row("מייל",a(ml,"mailto:"+ml));
     const add=(t,k)=>{ const b=el("button","add",t); b.onclick=()=>openEdit(p,k); w.append(b); w.append(" "); }; if(!h) add("הוספת כתובת","con"); if(!ph) add("הוספת טלפון","con"); if(!ml) add("הוספת מייל","con"); }
-  if(!CON){ const b=el("button","add","הוספה או עדכון של כתובת וטלפון"); b.onclick=()=>openEdit(p,"con"); w.append(b); } return w; }
+  if(!CON&&conState==="code"){ const b=el("button","add","הוספה או עדכון של כתובת וטלפון"); b.onclick=()=>openEdit(p,"con"); w.append(b); } return w; }
 /* בטופס העריכה. מחזיר פונקציה שנותנת את השורות לשמירה */
-function conForm(p,sec){ const f=sec("כתובת ופרטי קשר"), inp=(t,v,type,ph)=>{ const l=el("label"), i=el("input"); l.append(el("span","help",t),i); i.type=type; i.value=v; i.placeholder=ph; i.setAttribute("aria-label",t); f.append(l); return i; };
-  if(!CON) f.append(el("div","help","אפשר למלא גם בלי קוד. שדה ריק לא ישנה דבר."));
-  const h=CON&&homeOf(p), par=!p.spouses.length&&p.parents.map(i=>P[i]).find(q=>q&&!q.dead), home=par?(h&&h.how==="parents"?h.at:par):(h?h.at:p), own=CON?conVal(p.id,"addr"):"", first=par?(own?own:h?h.v:""):(h?h.v:""), ad=inp("כתובת מגורים (רחוב, מספר, יישוב)",first,"text","");
-  let mode=par?(own?"own":CON&&!h?"":h?"home":""):"home"; const kidsN=par?0:kidsOf(p).filter(c=>!c.dead&&!c.spouses.length).length, rs=[];
-  if(par){ const g=el("div","scope"); g.setAttribute("role","radiogroup"); const r=(v,t)=>{ const l=el("label"), i=el("input"); i.type="radio"; i.name="scope"; i.value=v; i.checked=mode===v; i.onchange=()=>{ mode=v; if(CON&&!adT){ ad.value=v==="own"?own:h&&h.how==="parents"?h.v:CON&&par?(homeOf(par)||{v:""}).v:""; } }; rs.push(i); l.append(i," "+t); g.append(l); }; r("home","הכתובת המשותפת עם ההורים: העדכון יחול על כל הבית"); r("own","כתובת נפרדת: רק של "+p.name.split(" ")[0]); f.append(g); }
+function conForm(p,sec){ const had=!!CON, f=sec("כתובת ופרטי קשר"), inp=(t,v,type,ph)=>{ const l=el("label"), i=el("input"); l.append(el("span","help",t),i); i.type=type; i.value=v; i.placeholder=ph; i.setAttribute("aria-label",t); f.append(l); return i; };
+  f.append(el("div","help",(conState==="code"?"":"הפרטים גלויים לכל מי שיש לו קישור לאתר.")+(had?"":" שדה ריק לא ישנה דבר.")));
+  const h=had&&homeOf(p), par=!p.spouses.length&&p.parents.map(i=>P[i]).find(q=>q&&!q.dead), home=par?(h&&h.how==="parents"?h.at:par):(h?h.at:p), own=had?conVal(p.id,"addr"):"", first=par?(own?own:h?h.v:""):(h?h.v:""), ad=inp("כתובת מגורים (רחוב, מספר, יישוב)",first,"text","");
+  let mode=par?(own?"own":had&&!h?"":h?"home":""):"home"; const kidsN=par?0:kidsOf(p).filter(c=>!c.dead&&!c.spouses.length).length, rs=[];
+  if(par){ const g=el("div","scope"); g.setAttribute("role","radiogroup"); const r=(v,t)=>{ const l=el("label"), i=el("input"); i.type="radio"; i.name="scope"; i.value=v; i.checked=mode===v; i.onchange=()=>{ mode=v; if(had&&!adT){ ad.value=v==="own"?own:h&&h.how==="parents"?h.v:had&&par?(homeOf(par)||{v:""}).v:""; } }; rs.push(i); l.append(i," "+t); g.append(l); }; r("home","הכתובת המשותפת עם ההורים: העדכון יחול על כל הבית"); r("own","כתובת נפרדת: רק של "+p.name.split(" ")[0]); f.append(g); }
   else if(kidsN||p.spouses.length) f.append(el("div","help","הכתובת משותפת לבני הזוג"+(kidsN?" ולילדים שאינם נשואים. למי שגר במקום אחר אפשר לקבוע כתובת נפרדת בכרטיס שלו.":".")));
   let adT=false; ad.oninput=()=>adT=true; const ph=inp("טלפון",conVal(p.id,"phone"),"tel",""), ml=inp("מייל",conVal(p.id,"mail"),"email",""); ph.dir=ml.dir="ltr";
   f._open=()=>setTimeout(()=>{ f.scrollIntoView({block:"start"}); ad.focus({preventScroll:true}); },30);
   return [f,()=>{ const out=[], v=ad.value.trim().replace(/\s+/g," "), push=(q,k,val)=>out.push([q.id,q.name,CK[k],val]);
-    if(CON||v){ if(par){ if(v!==first||adT||(mode==="home"&&own)){ if(v&&!mode) throw new Error("האם זו הכתובת המשותפת עם ההורים, או כתובת נפרדת? בחרו אחת מהשתיים."); if(mode==="own"&&v!==own) push(p,"addr",v); if(mode==="home"){ const cur=CON?(homeOf(par)||{v:""}).v:""; if(v&&v!==cur) push(home===p?par:home,"addr",v); if(CON&&own) push(p,"addr",""); if(!CON&&v) push(p,"addr",""); } } }
+    if(had||v){ if(par){ if(v!==first||adT||(mode==="home"&&own)){ if(v&&!mode) throw new Error("האם זו הכתובת המשותפת עם ההורים, או כתובת נפרדת? בחרו אחת מהשתיים."); if(mode==="own"&&v!==own) push(p,"addr",v); if(mode==="home"){ const cur=had?(homeOf(par)||{v:""}).v:""; if(v&&v!==cur) push(home===p?par:home,"addr",v); if(had&&own) push(p,"addr",""); if(!had&&v) push(p,"addr",""); } } }
       else if(v!==first){ push(home,"addr",v); } }
     const t=ph.value.trim(), m=ml.value.trim(); if(t&&!/^[\d+\-() ]{7,20}$/.test(t)) throw new Error("מספר הטלפון נראה לא תקין."); if(m&&!/^\S+@\S+\.\S+$/.test(m)) throw new Error("כתובת המייל נראית לא תקינה.");
-    if((CON||t)&&t!==conVal(p.id,"phone")) push(p,"phone",t); if((CON||m)&&m!==conVal(p.id,"mail")) push(p,"mail",m); return out; }]; }
+    if((had||t)&&t!==conVal(p.id,"phone")) push(p,"phone",t); if((had||m)&&m!==conVal(p.id,"mail")) push(p,"mail",m); return out; }]; }
 async function saveCon(by,rows){ const j=await fetch(API_URL,{method:"POST",body:JSON.stringify({contact:{by,rows}})}).then(r=>r.json()); if(!j.ok) throw new Error("server"); if(CON) for(const r of rows) (CON[r[0]]||={})[r[2]]={v:r[3],by}; if(j.subs) SUBS=j.subs; }
 
 /* ---------- אנשים ---------- */
@@ -820,6 +823,7 @@ function applySubs(subs){ let n=0;
       DATA.events=DATA.events.filter(e=>!(e.kind===kind&&ids.every(x=>e.ids.includes(x))));
       DATA.events.push({kind,ids,d:+d,m:+m,y:+y||0,cert,alt:"",note}); if(kind==="פטירה") P[id].dead=true; n++; } }
   return n; }
+initCon();
 if(API_URL) fetch(API_URL+"?api=subs").then(r=>r.json()).then(j=>{ if(!j.ok) return; SUBS=j.subs; refresh(); if(editing) return; if($("dlg").open){ const p=P[$("dlg").dataset.id]; if(p) openPerson(p,T.y,true); } else if(direct) goDirect(); }).catch(()=>{ $("logShort").textContent="העדכונים לא נטענו. אפשר לרענן את הדף."; });
 </script>
 </body>
