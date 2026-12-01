@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>השלמת תאריכים · משפחת הס</title>
+<title>השלמת פרטים · לוח משפחת הס, נכדי סבא ישראל וסבתא אסתר הס ז״ל</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -82,7 +82,7 @@ input:not([type=checkbox]),select,.btn{min-height:44px;border-radius:8px}.btn.re
 </head>
 <body>
 <main>
-  <h1>משלימים את לוח משפחת הס</h1>
+  <h1>משלימים את לוח משפחת הס<small style="display:block;font-size:.62em;font-weight:400">נכדי סבא ישראל וסבתא אסתר הס ז״ל</small></h1>
   <div class="sub">בוחרים שם, ממלאים את התאריכים שיודעים, והם נכנסים ללוח מיד. <a href="../">לצפייה בלוח</a></div>
 
   <input id="filler" type="hidden">
@@ -183,6 +183,7 @@ function rebuild(){
   }
 }
 const couple=(a,b)=>{ const sa=a.split(" "), sb=b.split(" "); return sa.length>1&&sb.length>1&&sa[sa.length-1]===sb[sb.length-1]?sa.slice(0,-1).join(" ")+" ו"+b:a+" ו"+b; };
+const dn=p=>p.name+(p.dead?" ז״ל":""); const coupleP=(p,q)=>{ const c=couple(p.name,q.name), f=c.slice(0,c.length-q.name.length-2); return f+(p.dead&&!q.dead?" ז״ל":"")+" ו"+dn(q); };
 const kidsOf=p=>Object.values(P).filter(c=>c.parents.includes(p.id));
 const evOf=(kind,a,b)=>EV.find(e=>e.kind===kind&&e.ids.includes(a)&&(!b||e.ids.includes(b)));
 const complete=e=>e&&e.y&&e.cert==="ודאי";
@@ -192,7 +193,7 @@ function toast(t){const x=$("toast");x.textContent=t;x.classList.add("on");setTi
 /* ---------- בחירת שם ---------- */
 function showResults(){ const q=$("q").value.trim(), ul=$("results"); ul.replaceChildren(); if(q.length<1) return;
   Object.values(P).filter(p=>p.name.includes(q)).sort((a,b)=>(b.name.startsWith(q)-a.name.startsWith(q))||a.name.localeCompare(b.name,"he")).slice(0,40).forEach(p=>{ const li=el("li"), b=el("button");
-    b.append(document.createTextNode(p.name+" "), el("small",null,"· "+(({"מייסדי המשפחה": "סבא ישראל וסבתא אסתר", "דורות קודמים": "הדורות הקודמים", "משה וריקה הס": "משפחת הס (משה וריקה)", "מודי (מרדכי) ובת שבע הס": "משפחת הס (מודי ובת שבע)", "יאיר ולאה הס": "משפחת הס (יאיר ולאה)", "דיצה וירון איתן": "משפחת איתן (דיצה וירון)", "מוריה ויצחק בראון": "משפחת בראון (מוריה ויצחק)", "הודיה ורפאל עטיאס": "משפחת עטיאס (הודיה ורפאל)", "מיכל ונתנאל לוי": "משפחת לוי (מיכל ונתנאל)"})[p.branch]||p.branch)+(p.parents.length?" · ילד/ה של "+p.parents.map(x=>P[x]?.name.split(" ").slice(0,/^סב/.test(P[x]?.name)?2:1).join(" ")).join(" ו"):"")));
+    b.append(document.createTextNode(dn(p)+" "), el("small",null,"· "+(({"מייסדי המשפחה": "סבא ישראל וסבתא אסתר ז״ל", "דורות קודמים": "הדורות הקודמים", "משה וריקה הס": "משפחת הס (משה וריקה)", "מודי (מרדכי) ובת שבע הס": "משפחת הס (מודי ובת שבע)", "יאיר ולאה הס": "משפחת הס (יאיר ולאה)", "דיצה וירון איתן": "משפחת איתן (דיצה וירון)", "מוריה ויצחק בראון": "משפחת בראון (מוריה ז״ל ויצחק)", "הודיה ורפאל עטיאס": "משפחת עטיאס (הודיה ורפאל)", "מיכל ונתנאל לוי": "משפחת לוי (מיכל ונתנאל)"})[p.branch]||p.branch)+(p.parents.length?" · ילד/ה של "+p.parents.map(x=>P[x]?.name.split(" ").slice(0,/^סב/.test(P[x]?.name)?2:1).join(" ")).join(" ו"):"")));
     b.onclick=()=>choose(p.id); li.append(b); ul.append(li); });
   if(askWho&&q.length>=2){ const li=el("li"), b=el("button",null,`אני לא ברשימה. להמשיך בשם "${q}"`); b.onclick=()=>{ setWho(q,""); const g=pending; pending=null; g?open(g):ask(false); }; li.append(b); ul.append(li); } }
 /* שדה אחד: בפעם הראשונה שואלים "מי אתם", אחר כך רק על מי ממלאים */
@@ -239,7 +240,7 @@ function unit(p,st,seen){
   if(seen.has(p.id)) return el("div"); seen.add(p.id);
   const s=partnerOf(p); if(s) seen.add(s.id);
   const kids=kidsOf(p).concat(s?kidsOf(s).filter(k=>!k.parents.includes(p.id)):[]);
-  const u=el("div","unit"), h=el("h3",null,s?couple(p.name,s.name):p.name); u.append(h);
+  const u=el("div","unit"), h=el("h3",null,s?coupleP(p,s):dn(p)); u.append(h);
   const before=st.miss;
   u.append(row(p,"לידה",st)); if(s){ u.append(row(s,"לידה",st)); u.append(row(p,"נישואין",st,s)); }
   if(p.dead) u.append(row(p,"פטירה",st)); if(s&&s.dead) u.append(row(s,"פטירה",st));
@@ -254,8 +255,8 @@ function unit(p,st,seen){
 }
 function row(p,kind,st,partner,wide){
   const e=evOf(kind,p.id,partner?.id), r=el("div","prow"); st.total++;
-  if(wide){ const who=p.parents.length?"ילד/ה של "+p.parents.map(x=>P[x]?.name).filter(Boolean).join(" ו"):p.spouses.length&&P[p.spouses[0]]?"בן/בת זוג של "+P[p.spouses[0]].name:""; r.dataset.who=who; }
-  const title=kind==="נישואין"?"יום הנישואין · "+couple(p.name,partner.name):kind==="פטירה"?p.name+" ז״ל · פטירה":p.name;
+  if(wide){ const who=p.parents.length?"ילד/ה של "+p.parents.map(x=>P[x]&&dn(P[x])).filter(Boolean).join(" ו"):p.spouses.length&&P[p.spouses[0]]?"בן/בת זוג של "+dn(P[p.spouses[0]]):""; r.dataset.who=who; }
+  const title=kind==="נישואין"?"יום הנישואין · "+coupleP(p,partner):kind==="פטירה"?p.name+" ז״ל · פטירה":dn(p);
   if(kind==="לידה"){ const a=el("a","nm",title); a.href="../?p="+encodeURIComponent(p.id); r.append(a); } else r.append(el("span","nm",title));
   if(kind==="לידה"){ const eb=el("button","btn small ren","שינוי שם"); eb.title="שינוי שם"; eb.setAttribute("aria-label","שינוי שם של "+p.name); eb.onclick=()=>{editing={mode:"name",pid:p.id};render()}; r.append(eb);
     if(PHOTOS_ON){ const pb=el("button","btn small ren",p.photo?"החלפת תמונה":"תמונה"); pb.title="הוספת תמונה"; pb.setAttribute("aria-label","הוספת תמונה של "+p.name); pb.onclick=()=>pickPhoto(p); r.append(pb); }
