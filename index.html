@@ -252,6 +252,14 @@ dialog[open]{display:flex;flex-direction:column}.card{overflow-y:auto;overscroll
 .f label .help{display:block;margin-top:8px}.scope label{display:block;padding:7px 0}.f input[type=radio]{min-height:0!important;width:1.15em!important;height:1.15em;accent-color:var(--berry);vertical-align:-.2em}
 .pk{display:block;width:100%;text-align:start;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:5px}.pk small{display:block;color:var(--soft)}
 @media (max-width:820px){.tbar{padding:6px}.topt{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:2px}.topt button{white-space:nowrap;flex:none}.tctl button{padding:3px 9px}}
+/* ---- עיגול גיל ---- */
+.ag{display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;padding:0 .25em;border-radius:1em;background:var(--blush);color:var(--berry);font-size:.78rem;font-weight:600;line-height:1;margin-inline-start:6px;vertical-align:middle;text-decoration:none;box-sizing:border-box}
+.ag.turn{background:var(--berry);color:#fff}h2 .ag{font-size:.95rem;margin-inline-start:9px}
+.tn .ag{position:absolute;top:-8px;right:-7px;margin:0;font-size:.72rem;background:#fff;border:1.5px solid var(--berry);min-width:1.9em;height:1.9em}
+.port .tn .ag{top:3px;right:8px}
+.ent .ag{margin-inline-start:3px;font-size:.72rem}
+@media (max-width:820px){.ent .ag{font-size:.6rem;margin-inline-start:2px;min-width:1.6em;height:1.6em;padding:0 .15em}}
+@media (max-width:370px){.fill{padding:6px 9px!important;font-size:.9rem}.fill .ic{display:none}}
 </style>
 </head>
 <body>
@@ -434,27 +442,32 @@ function renderHero(){
   const rd=todayRD+n, h=fromRD(rd), one=list.length===1;
   const w=el("div","when"); w.append(el("span","badge"+(n?" next":""),n?`${one?"יום ההולדת הבא":"ימי ההולדת הבאים"} · ${whenWord(n)}`:"היום"));
   const d=el("span",null,hebDay(h)+" · "); d.append(civ(gShort(rd))); w.append(d);
-  const person=e=>e.ps[0], age=e=>yearsTxt(e,h.y);
+  const person=e=>e.ps[0];
   const btn=p=>{ const b=el("button","out","לכרטיס של "+(one?bare(p.name).split(" ").slice(0,-1).join(" ")||p.name:bare(p.name))); b.onclick=()=>openPerson(p,h.y); return b; };
   const layout=srcs=>{
     txt.replaceChildren(); box.querySelector(".shots")?.remove(); const pic=srcs.some(Boolean); box.className="hero"+(pic?" pic":"")+(one?"":" multi");
-    if(one){ const e=list[0], p=person(e), t=el("div"); const ttl=el("h2",null,"יום הולדת ל"); ttl.append(nameBtn(p,0,h.y)); t.append(w,ttl); const r=el("div","rel",age(e)?age(e)+" · ":""); r.append(lineageEl(p)); t.append(r);
+    if(one){ const e=list[0], p=person(e), t=el("div"); const ttl=el("h2",null,"יום הולדת ל"); ttl.append(nameBtn(p,0,h.y),turns(e,h.y)); t.append(w,ttl); const r=el("div","rel"); r.append(lineageEl(p)); t.append(r);
       if(pic){ t.append(btn(p)); txt.append(t); } else { const s=el("div","solo"); s.append(avatar({...p,photo:""}),t,btn(p)); txt.append(s); } }
     else { txt.append(w, el("h2",null,n?"חוגגים יחד":"חוגגים היום")); const ul=el("ul","many");
-      list.forEach((e,i)=>{ const p=person(e), li=el("li"), nm=el("div","n"); const nb=el("b"), rs=el("span",null,age(e)?age(e)+" · ":""); nb.append(nameBtn(p,0,h.y)); rs.append(lineageEl(p)); nm.append(nb,rs); li.append(srcs[i]?avatar(p):avatar({...p,photo:""}),nm,btn(p)); li.lastChild.textContent="לכרטיס"; li.lastChild.setAttribute("aria-label","לכרטיס של "+p.name); ul.append(li); }); txt.append(ul); }
+      list.forEach((e,i)=>{ const p=person(e), li=el("li"), nm=el("div","n"); const nb=el("b"), rs=el("span"); nb.append(nameBtn(p,0,h.y),turns(e,h.y)); rs.append(lineageEl(p)); nm.append(nb,rs); li.append(srcs[i]?avatar(p):avatar({...p,photo:""}),nm,btn(p)); li.lastChild.textContent="לכרטיס"; li.lastChild.setAttribute("aria-label","לכרטיס של "+p.name); ul.append(li); }); txt.append(ul); }
     if(pic){ const sh=el("div","shots"); srcs.forEach((s,i)=>{ if(s){ const im=el("img"); im.src=s; im.alt="תמונה של "+person(list[i]).name; sh.append(im); } }); box.append(sh); } };
   layout(list.map(()=>""));
   if(list.some(e=>person(e).photo)) Promise.all(list.map(e=>loadPhoto(person(e).photo))).then(s=>{ if(run===heroRun&&s.some(Boolean)) layout(s); });
 }
 function clearFilters(){ branch=""; sel.value=""; shown=new Set(Object.keys(TYPES)); document.querySelectorAll("#kinds button").forEach(b=>b.setAttribute("aria-pressed","true")); render(); }
 
+/* ---------- עיגול גיל: הגיל היום; ביום הולדת, הגיל שמלא באותו יום. רק כששנת הלידה ודאית, ורק לחיים ---------- */
+function ageBubble(n,turn){ const b=el("span","ag"+(turn?" turn":""),n), t=turn?"בן/בת "+n+" ביום ההולדת הזה":n===0?"פחות משנה":"גיל "+n; b.title=t; b.setAttribute("role","img"); b.setAttribute("aria-label",t); return b; }
+function ageOf(p){ const e=birthOf(p); if(p.dead||!e||!e.y||!e.sure) return null; const o=occurs(e,T.y), n=T.y-e.y-(toRD(T.y,o.m,o.d)>todayRD?1:0); return n>=0&&n<120?n:null; }
+const ageTag=p=>{ const n=ageOf(p); return n==null?"":ageBubble(n); };
+const turns=(e,Y)=>e.t==="birth"&&e.y&&e.sure&&!e.ps[0].dead&&Y>e.y?ageBubble(Y-e.y,true):"";
 /* ---------- אירועים: שורה, ורשימת השבוע הקרוב ---------- */
-const kindLine=(e,Y)=>[kindWord(e),yearsTxt(e,Y),e.sure?"":"לאימות"].filter(Boolean).join(" · ");
+const kindLine=(e,Y)=>[kindWord(e),e.t==="birth"?"":yearsTxt(e,Y),e.sure?"":"לאימות"].filter(Boolean).join(" · ");
 function evRow(e,rd){ const h=fromRD(rd), r=el("div","ev t-"+e.t), p=e.ps[0], x=el("div","b"), nm=el("span","nm"), k=el("span","k");
-  r.append(e.ps.length===1&&(e.t==="birth"||p.photo)?avatar(p,e.t):iconAv(e.t)); nm.append(nameLinks(e.ps,h.y)); k.append(icon(e.t)," "+kindLine(e,h.y)); x.append(nm,k);
+  r.append(e.ps.length===1&&(e.t==="birth"||p.photo)?avatar(p,e.t):iconAv(e.t)); nm.append(nameLinks(e.ps,h.y),turns(e,h.y)); k.append(icon(e.t)," "+kindLine(e,h.y)); x.append(nm,k);
   if(e.ps.length===1){ const l=el("span","r"); l.append(lineageEl(p)); x.append(l); } r.append(x); return r; }
 function renderSoon(){ const box=$("soon"); box.replaceChildren(); let n=0;
-  for(let rd=todayRD;rd<todayRD+7;rd++){ const h=fromRD(rd); for(const e of eventsOn(h,visible)){ const s=el("div","sm t-"+e.t), b=el("b"), d=el("span"), k=el("span","k",kindWord(e)); b.append(nameLinks(e.ps,h.y)); d.append(k,` · ${rd===todayRD?"היום":rd===todayRD+1?"מחר":DW[rd%7]}, ${hebDay(h)} `,civ(gShort(rd))); s.append(b,d); box.append(s); n++; } }
+  for(let rd=todayRD;rd<todayRD+7;rd++){ const h=fromRD(rd); for(const e of eventsOn(h,visible)){ const s=el("div","sm t-"+e.t), b=el("b"), d=el("span"), k=el("span","k",kindWord(e)); b.append(nameLinks(e.ps,h.y),turns(e,h.y)); d.append(k,` · ${rd===todayRD?"היום":rd===todayRD+1?"מחר":DW[rd%7]}, ${hebDay(h)} `,civ(gShort(rd))); s.append(b,d); box.append(s); n++; } }
   if(!n) box.append(el("div","none","אין אירועים בשבוע הקרוב"+(branch||shown.size<4?" לפי הסינון.":"."))); }
 
 /* ---------- הלוח ---------- */
@@ -471,7 +484,7 @@ function renderMonth(){
     if(rd<first||rd>=first+n){ g.append(el("div","cell pad")); continue; }
     const h=fromRD(rd), evs=eventsOn(h,visible), c=el("div","cell"+(rd===todayRD?" today":"")), hd=el("button","hdb hd"); c.dataset.rd=rd;
     hd.append(el("b",null,gem(h.d)), civ(gShort(rd))); hd.setAttribute("aria-label",`${hebDay(h)}, ${evs.length?evs.length+" אירועים":"אין אירועים"}`); hd.onclick=()=>showDay(rd,true); c.append(hd);
-    for(const e of evs){ const b=el("div","ent t-"+e.t), s=el("span"); b.append(icon(e.t),s); if(small&&e.ps.length===1) s.append(nameBtn(e.ps[0],nameParts(e)[0],y)); else if(small) s.append(nameBtn(e.ps[0],label(e).split(" ").slice(0,-1).join(" ")||label(e),y)); else s.append(nameLinks(e.ps,y)); b.title=label(e)+" · "+kindLine(e,y); c.append(b); }
+    for(const e of evs){ const b=el("div","ent t-"+e.t), s=el("span"); b.append(icon(e.t),s); if(small&&e.ps.length===1) s.append(nameBtn(e.ps[0],nameParts(e)[0],y)); else if(small) s.append(nameBtn(e.ps[0],label(e).split(" ").slice(0,-1).join(" ")||label(e),y)); else s.append(nameLinks(e.ps,y)); s.append(turns(e,y)); b.title=label(e)+" · "+kindLine(e,y); c.append(b); }
     g.append(c); }
   box.append(g); $("day").hidden=true;
   if(selRD>=first&&selRD<first+n) showDay(selRD);
@@ -479,7 +492,7 @@ function renderMonth(){
 function renderWeek(){ const box=$("calBox"), a=fromRD(wk), z=fromRD(wk+6); box.replaceChildren(); $("day").hidden=true;
   $("pTitle").textContent=a.m===z.m?`${gem(a.d)}–${gem(z.d)} ב${mName(z.y,z.m)}`:`${hebDay(a)} – ${hebDay(z)}`; $("pSub").replaceChildren(civ(gShort(wk)+" – "+gTxt(wk+6)));
   const g=el("div","week"); for(let i=0;i<7;i++){ const rd=wk+i, h=fromRD(rd), s=el("div","wd"+(rd===todayRD?" today":"")), t=el("div","h"), l=el("div"), evs=eventsOn(h,visible), c=el("span",null,(rd===todayRD?"היום, ":"")+DW[rd%7].replace("יום ","")+" ");
-    c.append(civ(gShort(rd))); t.append(el("b",null,hebDay(h)),c); for(const e of evs){ const x=el("div","we"), b=el("b"), k=el("div","k t-"+e.t); b.append(nameLinks(e.ps,h.y)); k.append(icon(e.t),el("span","k",kindLine(e,h.y))); x.className="we t-"+e.t; x.append(b,k); l.append(x); } if(!evs.length){ l.className="no"; l.textContent="אין אירועים"; }
+    c.append(civ(gShort(rd))); t.append(el("b",null,hebDay(h)),c); for(const e of evs){ const x=el("div","we"), b=el("b"), k=el("div","k t-"+e.t); b.append(nameLinks(e.ps,h.y),turns(e,h.y)); k.append(icon(e.t),el("span","k",kindLine(e,h.y))); x.className="we t-"+e.t; x.append(b,k); l.append(x); } if(!evs.length){ l.className="no"; l.textContent="אין אירועים"; }
     s.append(t,l); g.append(s); } box.append(g); }
 function renderCal(){ $("vWeek").setAttribute("aria-pressed",view==="week"); $("vMonth").setAttribute("aria-pressed",view==="month"); view==="week"?renderWeek():renderMonth(); }
 function render(){ renderHero(); renderSoon(); renderCal(); }
@@ -508,14 +521,14 @@ function openPerson(p,Y=T.y,back=false){
   const fs=fullTree(); if(fs&&$("dlg").contains(fs.box)) setFull(fs,false); const b=$("dlgBody"); b.replaceChildren(); const ci=el("div","ci"), q=P[trail[trail.length-1]];
   b.append(bar(q&&(()=>{ trail.pop(); openPerson(q,Y,true); }),q&&"חזרה ל"+q.name)); if(flash){ const m=el("div","msg"+(flash.bad?" bad":""),flash.t); m.setAttribute("role","status"); b.append(m); flash=null; } b.append(ci);
   if(p.photo) loadPhoto(p.photo).then(src=>{ if(src&&$("dlg").dataset.id===p.id&&ci.isConnected){ const im=el("img"); im.alt="תמונה של "+p.name; im.src=src; b.prepend(im); } });
-  ci.append(el("h2",null,p.name+(p.nee?` (לבית ${p.nee})`:"")+(p.dead?" ז״ל":""))); const wh=el("div","where"); wh.append(lineageEl(p)); ci.append(wh); const lt=linTree(p); if(lt) ci.append(el("h3","lh","השושלת המשפחתית"),lt); if(lt||p.g<=0){ const fb=BRANCH_OF(p), gb=el("button","add","לעץ המלא: "+famName(fb)); gb.onclick=()=>goFamily(fb); ci.append(gb); } const cs=conSec(p);
+  const h2=el("h2",null,p.name+(p.nee?` (לבית ${p.nee})`:"")+(p.dead?" ז״ל":"")); h2.append(ageTag(p)); ci.append(h2); const wh=el("div","where"); wh.append(lineageEl(p)); ci.append(wh); const lt=linTree(p); if(lt) ci.append(el("h3","lh","השושלת המשפחתית"),lt); if(lt||p.g<=0){ const fb=BRANCH_OF(p), gb=el("button","add","לעץ המלא: "+famName(fb)); gb.onclick=()=>goFamily(fb); ci.append(gb); } const cs=conSec(p);
   const evs=EV.filter(e=>e.ids.includes(p.id)), box=el("div"); box.style.marginTop="14px"; evs.forEach(e=>box.append(evLine(e,Y,p)));
   const miss=(t,key)=>{ const w=el("div","evl"), k=el("button","add",t); k.onclick=()=>openEdit(p,key); w.append(icon("miss"),k); box.append(w); };
   if(!evs.some(e=>e.kind==="לידה")) miss("תאריך הלידה חסר. להוספה","לידה:"); if(p.dead&&!evs.some(e=>e.kind==="פטירה")) miss("תאריך הפטירה חסר. להוספה","פטירה:");
   for(const s of p.spouses) if(P[s]&&!evs.some(e=>e.kind==="נישואין"&&e.ids.includes(s))) miss("יום הנישואין עם "+P[s].name+" חסר. להוספה","נישואין:"+s); ci.append(box);
   const dl=el("dl"), dateOf=q=>{ const e=birthOf(q); return e?`${gem(e.d)} ב${e.y?mName(e.y,e.m):MN[e.m]}${e.y?" "+gem(e.y%1000):""}${e.sure?"":" · לאימות"}`:"תאריך חסר"; };
   const pl=q=>{ const a=nameBtn(q,q.name+(q.dead?" ז״ל":""),Y); a.className="plink"; return a; };
-  const row=(k,list,dates)=>{ list=list.filter(Boolean); if(!list.length) return; dl.append(el("dt",null,k)); const dd=el("dd"); list.forEach((q,i)=>{ if(dates){ const d=el("div","kid"); d.append(pl(q),el("span",null," · "+dateOf(q))); dd.append(d); } else { if(i) dd.append(" ו"); dd.append(pl(q)); } }); dl.append(dd); };
+  const row=(k,list,dates)=>{ list=list.filter(Boolean); if(!list.length) return; dl.append(el("dt",null,k)); const dd=el("dd"); list.forEach((q,i)=>{ if(dates){ const d=el("div","kid"); d.append(pl(q),ageTag(q),el("span",null," · "+dateOf(q))); dd.append(d); } else { if(i) dd.append(" ו"); dd.append(pl(q),ageTag(q)); } }); dl.append(dd); };
   row("הורים",p.parents.map(i=>P[i])); row(p.spouses.length>1?"בני זוג":sexOf(p)==="f"?"בן זוג":sexOf(p)==="m"?"בת זוג":"בן או בת זוג",p.spouses.map(i=>P[i])); row("ילדים",DATA.people.filter(c=>c.parents.includes(p.id)),true);
   if(p.g>=1) dl.append(el("dt",null,"משפחה"),el("dd",null,famName(p.branch))); if(p.notes) dl.append(el("dt",null,"הערות"),el("dd",null,p.notes)); ci.append(dl);
   const quick=(t,k)=>{ const a=el("button","add",t); a.onclick=()=>openEdit(p,k); const d=el("div"); d.append(a); ci.append(d); }; if(p.g>=1){ quick("הוספת ילד או ילדה","child"); if(!p.spouses.length) quick("הוספת בן או בת זוג","spouse"); } if(!p.photo) quick("הוספת תמונה","photo");
@@ -606,7 +619,7 @@ function openEdit(p,key){
   const fp=sec("תמונה"), pb=el("button","pen",p.photo?"החלפת התמונה":"בחירת תמונה"), pi=el("input"); pi.type="file"; pi.accept="image/*"; pi.hidden=true; let photo=""; fp.append(pb,pi); pb.onclick=()=>pi.click(); S.photo=fp; fp._open=()=>setTimeout(()=>{ fp.scrollIntoView({block:"center"}); pb.focus({preventScroll:true}); },30);
   pi.onchange=async()=>{ const file=pi.files[0]; if(!file) return; try{ const bmp=await createImageBitmap(file), k=Math.min(1,1100/Math.max(bmp.width,bmp.height)), c=document.createElement("canvas"); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k); c.getContext("2d").drawImage(bmp,0,0,c.width,c.height); let q=.84,d; do{ d=c.toDataURL("image/jpeg",q).split(",")[1]; q-=.08; }while(d.length>210000&&q>.1); if(d.length>218000) throw 0; photo=d; fp.querySelector("img")?.remove(); const im=el("img"); im.alt="התמונה שנבחרה"; im.src="data:image/jpeg;base64,"+d; fp.insertBefore(im,pb); pb.textContent="בחירת תמונה אחרת"; err.textContent=""; }catch(x){ err.textContent="לא הצלחנו לפתוח את התמונה. אפשר לנסות תמונה אחרת."; } };
   if(!p.dead&&p.g>=1){ const f=sec("פטירה"), a=el("button","add","הוספת תאריך פטירה"); f.append(a); a.onclick=()=>{ f.remove(); const g=dateSec("תאריך פטירה","פטירה"); ci.insertBefore(g,fo); g._open(true); }; }
-  const picker=(f,label,ok0,on)=>{ const w=el("div","new"), i=el("input"), r=el("div"); i.placeholder=label; i.setAttribute("aria-label",label); w.append(i,r); f.append(w); let got=null; i.oninput=()=>{ got=null; const q=i.value.trim(); r.replaceChildren(); if(!q) return; DATA.people.filter(x=>x.name.includes(q)&&ok0(x)).slice(0,8).forEach(x=>{ const k=el("button","pk",x.name); k.type="button"; const s=el("small"); s.textContent=(d=>{ d.append(lineageEl(x)); return d.textContent; })(el("div")); k.append(s); k.onclick=()=>{ got=x; i.value=x.name; r.replaceChildren(el("div","prev","נבחר: "+x.name)); }; r.append(k); }); if(!r.childNodes.length) r.append(el("div","help","אין שם כזה ברשימה.")); }; setTimeout(()=>{ w.scrollIntoView({block:"center"}); i.focus({preventScroll:true}); },30); return ()=>{ if(i.value.trim()&&!got) throw new Error("בחרו שם מהרשימה שמתחת לשדה."); return got; }; };
+  const picker=(f,label,ok0,on)=>{ const w=el("div","new"), i=el("input"), r=el("div"); i.placeholder=label; i.setAttribute("aria-label",label); w.append(i,r); f.append(w); let got=null; i.oninput=()=>{ got=null; const q=i.value.trim(); r.replaceChildren(); if(!q) return; DATA.people.filter(x=>x.name.includes(q)&&ok0(x)).slice(0,8).forEach(x=>{ const k=el("button","pk",x.name); k.type="button"; k.append(ageTag(x)); const s=el("small"); s.textContent=(d=>{ d.append(lineageEl(x)); return d.textContent; })(el("div")); k.append(s); k.onclick=()=>{ got=x; i.value=x.name; r.replaceChildren(el("div","prev","נבחר: "+x.name)); }; r.append(k); }); if(!r.childNodes.length) r.append(el("div","help","אין שם כזה ברשימה.")); }; setTimeout(()=>{ w.scrollIntoView({block:"center"}); i.focus({preventScroll:true}); },30); return ()=>{ if(i.value.trim()&&!got) throw new Error("בחרו שם מהרשימה שמתחת לשדה."); return got; }; };
   if(p.g>=1){ const f=sec("קשרים במשפחה"), below=new Set(), dn=x=>{ for(const c of KIDS[x]||[]) if(!below.has(c.id)){ below.add(c.id); dn(c.id); } }; dn(p.id); if(p.parents.length) f.append(el("div","help","הורים: "+nameOfCouple(p)));
     const link=(t,lbl,kind,okf)=>{ const a=el("button","add",t); a.type="button"; const d=el("div"); d.append(a); f.append(d); a.onclick=()=>{ d.remove(); const g=picker(f,lbl,okf); get.push(()=>{ const x=g(); return x?[mk(p.id,p.name,"קשר",blank,kind,x.id)]:[]; }); }; };
     link(p.parents.length?"ההורים הרשומים אינם נכונים? לשינוי":"קישור להורים שכבר ברשימה","שם אחד ההורים","הורים",x=>x.id!==p.id&&!below.has(x.id)&&!p.spouses.includes(x.id)&&(x.g>=1||x.id===ROOT_M)&&!x.spouses.some(s=>below.has(s)||s===p.id));
@@ -627,7 +640,7 @@ $("dlg").addEventListener("click",e=>{ if(e.target===$("dlg")) tryClose(); }); $
 $("dlg").addEventListener("close",()=>{ const s=fullTree(); if(s&&$("dlg").contains(s.box)) setFull(s,false); });
 /* ---------- כפתור העריכה הראשי: מחפשים אדם ועורכים ---------- */
 function openFinder(){ trail=[]; editing=false; dirty=()=>false; $("dlg").dataset.id=""; const b=$("dlgBody"), ci=el("div","ci"), i=el("input","find"), box=el("div"); b.replaceChildren(bar(),ci); ci.append(el("h2",null,"את מי לערוך?"),el("p","lead","כתבו שם ובחרו. כדי להוסיף ילד או בן זוג, בחרו את ההורה או את בן הזוג.")); i.type="search"; i.placeholder="שם"; i.setAttribute("aria-label","חיפוש שם"); i.style.width="100%"; ci.append(i,box);
-  const list=()=>{ const q=i.value.trim(); box.replaceChildren(); if(!q) return; const r=DATA.people.filter(p=>p.name.includes(q)).sort((a,c)=>(c.name.startsWith(q)-a.name.startsWith(q))||a.name.localeCompare(c.name,"he")).slice(0,25); r.forEach(p=>{ const h=el("div","hit"), x=el("div"), n=nameBtn(p), l=el("div","r"), k=el("button","pen full"); n.style.fontWeight="600"; l.append(lineageEl(p)); x.append(n,l); k.append(icon("pen"),"עריכה"); k.setAttribute("aria-label","עריכת "+p.name); k.onclick=()=>openEdit(p); h.append(x,k); box.append(h); }); if(!r.length) box.append(el("p","lead","לא מצאנו שם כזה. נסו שם פרטי בלבד.")); };
+  const list=()=>{ const q=i.value.trim(); box.replaceChildren(); if(!q) return; const r=DATA.people.filter(p=>p.name.includes(q)).sort((a,c)=>(c.name.startsWith(q)-a.name.startsWith(q))||a.name.localeCompare(c.name,"he")).slice(0,25); r.forEach(p=>{ const h=el("div","hit"), x=el("div"), n=nameBtn(p), l=el("div","r"), k=el("button","pen full"); n.style.fontWeight="600"; l.append(lineageEl(p)); x.append(n,ageTag(p),l); k.append(icon("pen"),"עריכה"); k.setAttribute("aria-label","עריכת "+p.name); k.onclick=()=>openEdit(p); h.append(x,k); box.append(h); }); if(!r.length) box.append(el("p","lead","לא מצאנו שם כזה. נסו שם פרטי בלבד.")); };
   i.oninput=list; if(FILL_URL){ const p=el("p","lead"), a=el("a",null,"מילוי של משפחה שלמה, או הוספת אדם שאינו ברשימה"); a.href=FILL_URL; a.style.color="var(--berry)"; p.style.marginTop="18px"; p.append(a); ci.append(p); } if(!$("dlg").open) $("dlg").showModal(); i.focus(); }
 $("editBtn").onclick=openFinder;
 
@@ -690,7 +703,7 @@ function drawTree(st){
     for(let i=1;i<n.mem.length;i++){ const a=pos[n.mem[i-1].id], b=pos[n.mem[i].id]; line(`M${X(a.b+CW)} ${Y(a.y+CH/2)}H${X(b.b)}`); } }
   for(const [n,id] of links){ const q=pos[id]; line(`M${X(cen(n))} ${Y(startY(n))}V${Y(q.y-GD/2)}H${X(q.b+CW/2)}V${Y(q.y)}`,hotId(n.p.id)&&hotId(id)); }
   for(const [d,hot] of L.sort((a,b)=>!!a[1]-!!b[1])){ const e=document.createElementNS(NS,"path"); e.setAttribute("d",d); if(hot) e.setAttribute("class","hot"); svg.append(e); }
-  for(const n of nodes){ for(const m of n.mem){ const q=pos[m.id], c=el("button","tn"+(m.id===st.focus?" me":hotId(m.id)?" on":"")+(m.dead?" gone":"")); c.type="button"; c.style.left=cardX(q)+"px"; c.style.top=Y(q.y)+"px"; c.append(avatar(m,m.dead?"mem":""),el("span","tnn",m.name+(m.dead?" ז״ל":""))); c.setAttribute("aria-label",m.name+(m.id===st.focus?" (האדם שבכרטיס)":", לכרטיס")); c.title=m.name; c.onclick=()=>{ if(!st.moved) openPerson(m); }; tc.append(c); }
+  for(const n of nodes){ for(const m of n.mem){ const q=pos[m.id], c=el("button","tn"+(m.id===st.focus?" me":hotId(m.id)?" on":"")+(m.dead?" gone":"")); c.type="button"; c.style.left=cardX(q)+"px"; c.style.top=Y(q.y)+"px"; c.append(avatar(m,m.dead?"mem":""),el("span","tnn",m.name+(m.dead?" ז״ל":"")),ageTag(m)); const an=ageOf(m); c.setAttribute("aria-label",m.name+(an==null?"":an?", גיל "+an:", פחות משנה")+(m.id===st.focus?" (האדם שבכרטיס)":", לכרטיס")); c.title=m.name; c.onclick=()=>{ if(!st.moved) openPerson(m); }; tc.append(c); }
     if(n.all&&(n.open||n.more)){ const b=el("button","tx",n.open?"−":"+"+n.more); b.type="button"; b.dataset.id=n.p.id; b.style.left=X(cen(n))-17+"px"; b.style.top=Y(n.y+CH)-9+"px"; b.setAttribute("aria-expanded",n.open); b.setAttribute("aria-label",(n.open?"סגירת הילדים של ":`פתיחת ${n.more===1?"ילד נוסף":"עוד "+n.more+" ילדים"} של `)+n.p.name); b.onclick=()=>{ if(!st.moved) toggle(st,n.p.id,b); }; tc.append(b); } }
   st.pos=id=>{ const q=pos[id]; return q&&{x:cardX(q)+CW/2,y:Y(q.y)+CH/2}; }; st.bar(); zoomTo(st,st.z); }
 function zoomTo(st,z,cx,cy){ const {tv,tc,ts}=st, old=st.z; z=Math.max(.3,Math.min(1.8,z)); if(cx==null){ cx=tv.clientWidth/2; cy=tv.clientHeight/2; }
@@ -785,7 +798,7 @@ function conForm(p,sec){ const had=!!CON, f=sec("כתובת ופרטי קשר"),
 async function saveCon(by,rows){ const j=await fetch(API_URL,{method:"POST",body:JSON.stringify({contact:{by,rows}})}).then(r=>r.json()); if(!j.ok) throw new Error("server"); if(CON) for(const r of rows) (CON[r[0]]||={})[r[2]]={v:r[3],by}; if(j.subs) SUBS=j.subs; }
 
 /* ---------- אנשים ---------- */
-function personRow(p){ const r=el("div","ev"), x=el("div","b"), n=el("span","nm"), l=el("span","r"), e=birthOf(p), full=e&&e.y&&e.sure; n.append(nameBtn(p,p.name+(p.dead?" ז״ל":""))); l.append(lineageEl(p)); x.append(n,el("span","k",e?`${gem(e.d)} ב${e.y?mName(e.y,e.m):MN[e.m]}${e.y?" "+gem(e.y%1000):" · השנה חסרה"}${e.sure?"":" · לאימות"}`:"תאריך לידה חסר"),l);
+function personRow(p){ const r=el("div","ev"), x=el("div","b"), n=el("span","nm"), l=el("span","r"), e=birthOf(p), full=e&&e.y&&e.sure; n.append(nameBtn(p,p.name+(p.dead?" ז״ל":"")),ageTag(p)); l.append(lineageEl(p)); x.append(n,el("span","k",e?`${gem(e.d)} ב${e.y?mName(e.y,e.m):MN[e.m]}${e.y?" "+gem(e.y%1000):" · השנה חסרה"}${e.sure?"":" · לאימות"}`:"תאריך לידה חסר"),l);
   const k=el("button","pen"); k.append(icon("pen"),full?"עריכה":"השלמה"); k.setAttribute("aria-label",(full?"עריכת ":"השלמת פרטים של ")+p.name); k.onclick=()=>openEdit(p,full?"":"לידה:"); r.append(avatar(p,p.dead?"mem":""),x,k); return r; }
 function branches(box,filter,openAll,title,tree){ const was=new Set([...box.querySelectorAll("details[open]")].map(d=>d.dataset.b)); box.replaceChildren(); let n=0;
   for(const b of BR){ const list=DATA.people.filter(p=>p.branch===b&&filter(p)); if(!list.length) continue; n+=list.length; const d=el("details","br"), s=el("summary"); d.dataset.b=b; s.append(el("span",null,famName(b)),el("small",null,title(list.length,b))); const i=el("div","in"); d.append(s,i);
