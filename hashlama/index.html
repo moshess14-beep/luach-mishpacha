@@ -156,11 +156,15 @@ api.photo = LIVE ? async()=>{ throw new Error("unsupported"); }
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x};
 let P={}, EV=[], SUBS=[];
+const elderBase=b=>b.g<=0&&b.branch!=="מייסדי המשפחה", kidG=b=>elderBase(b)?Math.min(0,b.g+1):b.g+1, isZal=t=>String(t||"").includes("[זל]");
+const parOf=b=>{ const c=Object.values(P).find(c=>c.parents.includes(b.id)&&c.parents.length>1), q=b.spouses.find(x=>P[x])||(c&&c.parents.find(x=>x!==b.id&&P[x])); return [b.id,...(q?[q]:[])]; };
+/* אב או אם שנוספו למי שמהדורות הקודמים */
+function addParent(np,child){ const old=[...child.parents], o=old.find(x=>P[x]); for(const c of Object.values(P)) if(c===child||(old.length&&c.parents.length===old.length&&old.every(x=>c.parents.includes(x)))) c.parents.push(np.id); if(o){ np.spouses.push(o); if(!P[o].spouses.includes(np.id)) P[o].spouses.push(np.id); } }
 /* קשר משפחתי שעודכן: הורים, זוגיות, או הסרת כפילות (שורה "הוסר" בגיליון) */
 function applyLink(id,kind,text,rel){ const p=P[id], q=P[rel]; if(kind==="הוסר"){ if(!p||Object.values(P).some(c=>c.parents.includes(id))) return; for(const s of p.spouses) if(P[s]) P[s].spouses=P[s].spouses.filter(x=>x!==id); delete P[id]; return; }
-  if(!p||!q||p===q) return; if(text==="בן זוג"){ if(p.parents.includes(rel)||q.parents.includes(id)) return; if(!p.spouses.includes(rel)) p.spouses.push(rel); if(!q.spouses.includes(id)) q.spouses.push(id); if(p.branch==="נוספו ע״י המשפחה"||(!p.parents.length&&q.parents.length)){ p.branch=q.branch; p.g=q.g; if(!p.parents.length) p.rel="בן/בת זוג"; } return; }
-  if(text!=="הורים") return; const up=(x,s)=>x===id||P[x]&&!s.has(x)&&(s.add(x),P[x].parents.some(y=>up(y,s))); const par=[rel,...q.spouses.filter(x=>P[x]).slice(0,1)]; if(par.some(x=>up(x,new Set()))) return; p.parents=par;
-  const down=(x,g,b,s)=>{ if(s.has(x)) return; s.add(x); P[x].g=g; P[x].branch=b; for(const y of P[x].spouses) if(P[y]&&!P[y].parents.length){ P[y].g=g; P[y].branch=b; } for(const c of Object.values(P)) if(c.parents.includes(x)) down(c.id,g+1,b,s); }; down(id,q.g+1,q.branch==="מייסדי המשפחה"?p.branch:q.branch,new Set()); }
+  if(!p||!q||p===q) return; if(text==="בן זוג"){ if(p.parents.includes(rel)||q.parents.includes(id)) return; if(!p.spouses.includes(rel)) p.spouses.push(rel); if(!q.spouses.includes(id)) q.spouses.push(id); if(p.branch==="נוספו ע״י המשפחה"||(!p.parents.length&&q.parents.length)){ p.branch=elderBase(q)?"דורות קודמים":q.branch; p.g=q.g; p.ext=elderBase(q); if(!p.parents.length) p.rel="בן/בת זוג"; } return; }
+  if(text!=="הורים") return; const up=(x,s)=>x===id||P[x]&&!s.has(x)&&(s.add(x),P[x].parents.some(y=>up(y,s))); const par=[rel,...q.spouses.filter(x=>P[x]).slice(0,1)]; if(par.some(x=>up(x,new Set()))) return; const eb=elderBase(q); p.parents=par;
+  const down=(x,g,b,s)=>{ if(s.has(x)) return; s.add(x); P[x].g=eb?Math.min(0,g):g; P[x].ext=eb; P[x].branch=b; for(const y of P[x].spouses) if(P[y]&&!P[y].parents.length){ P[y].g=eb?Math.min(0,g):g; P[y].ext=eb; P[y].branch=b; } for(const c of Object.values(P)) if(c.parents.includes(x)) down(c.id,g+1,b,s); }; down(id,q.g+1,eb?"דורות קודמים":q.branch==="מייסדי המשפחה"?p.branch:q.branch,new Set()); }
 function rebuild(){
   P=Object.fromEntries(DATA.people.map(p=>[p.id,{...p,parents:[...p.parents],spouses:[...p.spouses],added:null}]));
   EV=DATA.events.map(e=>({...e,by:null}));
@@ -172,9 +176,10 @@ function rebuild(){
     if(String(kind).startsWith("חופשי:")){ const nid=String(rowId), k2=String(kind).slice(6); if(P[nid]||!d||!m) continue;
       P[nid]={id:nid,name:String(name),nee:"",g:1,rel:String(text||"").replace(/^\[בספק\]\s*/,""),branch:"נוספו ע״י המשפחה",parents:[],spouses:[],dead:k2==="פטירה",notes:"",added:info};
       EV.push({kind:k2,ids:[nid],d:+d,m:+m,y:+y||0,cert,by:info}); continue; }
+    if(kind==="הורה חדש"){ const c=P[rel]; if(P[rowId]||!c||c.parents.length>1) continue; P[rowId]={id:String(rowId),name:String(name),nee:"",g:c.g-1,ext:true,rel:"",branch:"דורות קודמים",parents:[],spouses:[],dead:isZal(text),notes:"",added:info}; addParent(P[rowId],c); if(d&&m) EV.push({kind:"לידה",ids:[String(rowId)],d:+d,m:+m,y:+y||0,cert,by:info}); continue; }
     if(kind==="ילד חדש"||kind==="בן זוג חדש"){ const nid=String(rowId); if(P[nid]||!P[rel]) continue; const base=P[rel];
-      if(kind==="ילד חדש") P[nid]={id:nid,name:String(name),nee:"",g:base.g+1,rel:"",branch:base.branch,parents:[rel,...base.spouses.slice(0,1)],spouses:[],dead:false,notes:"",added:info};
-      else { P[nid]={id:nid,name:String(name),nee:"",g:base.g,rel:"",branch:base.branch,parents:[],spouses:[rel],dead:false,notes:"",added:info}; base.spouses.push(nid); }
+      if(kind==="ילד חדש") P[nid]={id:nid,name:String(name),nee:"",g:kidG(base),ext:elderBase(base),rel:"",branch:base.branch,parents:parOf(base),spouses:[],dead:isZal(text),notes:"",added:info};
+      else { P[nid]={id:nid,name:String(name),nee:"",g:base.g,rel:"",branch:base.branch,parents:[],spouses:[rel],ext:elderBase(base),dead:isZal(text),notes:"",added:info}; base.spouses.push(nid); }
       if(d&&m) EV.push({kind:"לידה",ids:[nid],d:+d,m:+m,y:+y||0,cert,by:info});
     } else if(kind==="לידה"||kind==="נישואין"||kind==="פטירה"){ if(!P[id]||!d||!m) continue;
       const ids=kind==="נישואין"?[id,String(rel)].filter(x=>P[x]):[id];
@@ -246,7 +251,7 @@ function unit(p,st,seen){
   if(p.dead) u.append(row(p,"פטירה",st)); if(s&&s.dead) u.append(row(s,"פטירה",st));
   if(kids.length){ const kb=el("div","kids"); for(const k of kids){ if(k.spouses.length||kidsOf(k).length) kb.append(unit(k,st,seen)); else kb.append(row(k,"לידה",st)); } u.append(kb); }
   const acts=el("div","prow"); const a1=el("button","btn small","+ הוספת ילד/ה"); a1.onclick=()=>{editing={mode:"child",pid:p.id};render()};
-  acts.append(a1); if(!s){ const a2=el("button","btn small","+ הוספת בן/בת זוג"); a2.onclick=()=>{editing={mode:"spouse",pid:p.id};render()}; acts.append(a2); }
+  const fr=p.branch==="מייסדי המשפחה"; if(!fr) acts.append(a1); if(!s&&!fr){ const a2=el("button","btn small","+ הוספת בן/בת זוג"); a2.onclick=()=>{editing={mode:"spouse",pid:p.id};render()}; acts.append(a2); }
   const a3=el("button","btn small","תיקון / הערה"); a3.onclick=()=>{editing={mode:"note",pid:p.id};render()}; acts.append(a3);
   if(editing&&editing.pid===p.id&&["child","spouse","note"].includes(editing.mode)) acts.append(editor(p,editing.mode));
   u.append(acts);
