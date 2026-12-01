@@ -238,13 +238,14 @@ dialog[open]{display:flex;flex-direction:column}.card{overflow-y:auto;overscroll
 .tbar{display:flex;flex-wrap:wrap;gap:8px;padding:8px;border-bottom:1px solid var(--line);align-items:center;justify-content:space-between}
 .topt,.tctl{display:flex;flex-wrap:wrap;gap:6px}.tbar button{background:#fff;border:1px solid #cdbfc2;border-radius:8px;min-height:40px;min-width:40px;padding:3px 10px;font-size:.88rem;color:var(--ink)}
 .topt button[aria-pressed=true]{background:var(--blush);border-color:var(--berry);color:var(--berry);font-weight:600}
-.tv{overflow:auto;direction:ltr;touch-action:pan-x pan-y;max-height:620px;cursor:grab;overscroll-behavior-x:contain}.tv:active{cursor:grabbing}.lin .tv{max-height:560px}
+.tv{overflow:auto;direction:ltr;touch-action:pan-x pan-y;max-height:82vh;cursor:grab;overscroll-behavior-x:contain}.tv:active{cursor:grabbing}.lin .tv{max-height:560px}
 .ts{position:relative;overflow:hidden}.tc{position:absolute;inset:0 auto auto 0;transform-origin:0 0}
 .tc svg{position:absolute;inset:0 auto auto 0}.tc path{fill:none;stroke:#c4b3b8;stroke-width:1.6}.tc path.hot{stroke:var(--berry);stroke-width:2.6}
 .tn{position:absolute;width:150px;height:52px;direction:rtl;display:flex;align-items:center;gap:7px;padding:4px 6px;background:#fff;border:1px solid #cdbfc2;border-radius:10px;text-align:start;line-height:1.15;font-size:.84rem;color:var(--ink);user-select:none}
 .tn .av{width:40px;height:40px;font-size:.84rem;pointer-events:none}.tnn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;min-width:0;overflow-wrap:anywhere}
 .tn:hover{border-color:var(--berry)}.tn.on{border-color:var(--berry);font-weight:500}.tn.me{background:var(--berry);border-color:var(--berry);color:#fff;font-weight:600}.tn.gone:not(.me){background:var(--quiet)}
-.tx{position:absolute;min-width:34px;height:34px;border-radius:17px;border:1.5px solid var(--berry);background:#fff;color:var(--berry);font-weight:600;font-size:.84rem;padding:0 4px;line-height:1;direction:ltr}.tx[aria-expanded=true]{border-color:#cdbfc2;color:var(--soft)}
+.port .tn{width:92px;height:112px;flex-direction:column;justify-content:flex-start;text-align:center;gap:4px;padding:7px 4px 4px;font-size:.8rem}.port .tn .av{width:52px;height:52px}
+.tx{position:absolute;z-index:1;min-width:34px;height:34px;border-radius:17px;border:1.5px solid var(--berry);background:#fff;color:var(--berry);font-weight:600;font-size:.84rem;padding:0 4px;line-height:1;direction:ltr}.tx[aria-expanded=true]{border-color:#cdbfc2;color:var(--soft)}
 .tree.full{position:fixed;inset:0;z-index:30;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;background:var(--bg)}.tree.full .tv{flex:1;max-height:none;min-height:0}.tfull{overflow:hidden}
 .ci h3.lh{font-size:1.02rem;font-weight:600;margin:18px 0 0}.ci .tree{margin:8px 0 14px}
 .con{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.con h3{font-size:1.02rem;font-weight:600;margin:0 0 6px}.con .line{display:flex;gap:8px;margin:6px 0}.con input{min-height:46px;border:1.5px solid #cdbfc2;border-radius:8px;padding:8px 12px;font:inherit;font-size:16px;min-width:0;flex:1;max-width:220px}.con .help{color:var(--soft);font-size:.9rem}.cr{padding:4px 0}.cr a{color:var(--berry)}
@@ -646,7 +647,7 @@ function upRow(u){ const d=el("div","up"); d.append(u.a,nameLinks(u.who),u.z); i
 function renderLog(){ const U=updates(), s=$("logShort"), f=$("log"); s.replaceChildren(...U.slice(0,6).map(upRow)); if(!U.length) s.append(el("div","none",SUBS.length?"אין עדכונים.":"טוען עדכונים…")); let n=60; const draw=()=>{ f.replaceChildren(...U.slice(0,n).map(upRow)); if(U.length>n){ const b=el("button","out","הצגת עוד"); b.onclick=()=>{ n+=60; draw(); }; f.append(b); } }; draw(); }
 
 /* ---------- עצי משפחה: מצוירים בכל פעם מחדש מתוך אותם אנשים וקשרים שבכרטיסים ---------- */
-const TW=150, TH=52, TREES={}, ROOT_M="HES-0001", ROOT_F="HES-0002";
+const TREES={}, ROOT_M="HES-0001", ROOT_F="HES-0002";
 let KIDS={};
 function indexKids(){ KIDS={}; for(const p of DATA.people) for(const x of p.parents) (KIDS[x]||=[]).push(p); }
 /* תא משפחתי: האדם, בני הזוג, וההורה השני של הילדים (גם אם לא נרשם כבן זוג) */
@@ -663,29 +664,35 @@ const canUp=p=>p.parents.map(i=>P[i]).find(Boolean);
 function grow(p,st,path,seen,hideId){ if(seen.has(p.id)) return null; seen.add(p.id); const i=path.indexOf(p.id), on=i>=0, mem=(st.lin&&!on&&!st.sp)?[p]:members(p); mem.forEach(m=>seen.add(m.id));
   const all=kidsOf(p).filter(c=>c.id!==hideId), open=st.open.has(p.id), next=on&&path[i+1], show=open?all:all.filter(c=>c.id===next); if(!open&&!st.lin) show.length=0;
   const n={p,mem,open,all:all.length,kids:show.map(c=>grow(c,st,path,seen,hideId)).filter(Boolean)}; n.more=all.length-show.length; return n; }
+/* מלמעלה למטה: כל דור מתחת להוריו. הילדים נשברים לשורות לפי רוחב המסך, וקו צד מחבר בין השורות */
 function drawTree(st){
-  if(st.lin) st.side=phone.matches&&st.open.size>0; const {box,side}=st, tv=st.tv, tc=st.tc, path=st.path||[], GB=side?10:14, GD=44; tc.replaceChildren();
-  const seen=new Set(); let roots=[], links=[];
-  if(st.elders){ const a=P[ROOT_M], es=P[ROOT_F], ra=pathOf(a,-9)[0], rb=pathOf(es,-9)[0]; const A=grow(ra,st,path,seen); if(A&&A.kids.length){ A.kids.sort((x,y)=>(x.p.id===ROOT_M)-(y.p.id===ROOT_M)); } const B=grow(rb,st,path,seen,ROOT_F);
-    const dep=p=>pathOf(p,-9).length, mx=Math.max(dep(a),dep(es)); A.d0=mx-dep(a); B.d0=mx-dep(es); roots=[A,B];
-    const find=(n,id)=>n.p.id===id||n.mem.some(m=>m.id===id)?n:n.kids.map(k=>find(k,id)).find(Boolean); const from=find(B,es.parents[0]); if(from&&find(A,ROOT_F)) links.push([from,ROOT_F]); }
-  else roots=[grow(st.root,st,path,seen)].filter(Boolean);
-  const own=n=>side?n.mem.length*TH+(n.mem.length-1)*5:n.mem.length*TW+(n.mem.length-1)*12, D=side?TW:TH;
-  const size=n=>{ n.kw=n.kids.reduce((s,k,i)=>s+size(k)+(i?GB:0),0); return n.w=Math.max(own(n),n.kw); };
-  let off=0, depth=0; const pos={}, nodes=[]; const place=(n,b,d)=>{ nodes.push(n); depth=Math.max(depth,d+1); n.b=b+(n.w-own(n))/2; n.d=d; n.mem.forEach((m,i)=>pos[m.id]={b:n.b+i*((side?TH+5:TW+12)),d}); let x=b+(n.w-n.kw)/2; for(const k of n.kids){ place(k,x,d+1); x+=k.w+GB; } };
-  for(const r of roots){ size(r); place(r,off,r.d0||0); off+=r.w+24; } off-=24; const M=26, len=depth*D+(depth-1)*GD; st.W=(side?len:off)+2*M; st.H=(side?off:len)+2*M;
-  /* קואורדינטות: בעץ אנכי הילד הראשון מימין; בעץ שוכב הדור הראשון מימין */
-  const X=q=>side?st.W-M-q.d*(TW+GD)-TW:st.W-M-q.b-TW, Y=q=>side?M+q.b:M+q.d*(TH+GD);
+  const {tv,tc}=st, path=st.path||[], CW=st.lin?150:92, CH=st.lin?52:112, MG=st.lin?12:8, GB=14, GD=44, M=12, SP=18; tc.replaceChildren(); st.box.classList.toggle("port",!st.lin);
+  const lim0=st.lin?(phone.matches?360:600):(phone.matches?432:Math.max(720,tv.clientWidth-2*M)), seen=new Set(), pos={}, nodes=[], links=[];
+  const own=n=>n.mem.length*CW+(n.mem.length-1)*MG;
+  const box=(n,lim)=>{ const cur=path.find(id=>n.kids.some(k=>k.p.id===id)), ks=cur&&n.kids.length>1?[...n.kids.filter(k=>k.p.id!==cur),n.kids.find(k=>k.p.id===cur)]:n.kids; n.kids=ks; for(const k of ks) box(k,Math.max(own(k),lim-SP));
+    const pack=w=>{ const rows=[]; let r=null; for(const k of ks){ if(!r||r.w+GB+k.w>w||(st.lin&&k.p.id===cur&&k.kids.length&&ks.length>1)){ r={ks:[],w:-GB,h:0}; rows.push(r); } r.ks.push(k); r.w+=GB+k.w; r.h=Math.max(r.h,k.h); } return rows; };
+    n.rows=pack(lim); if(n.rows.length>1) n.rows=pack(lim-SP); n.sp=n.rows.length>1?SP:0; n.w=Math.max(own(n),n.sp+Math.max(0,...n.rows.map(r=>r.w))); n.h=CH+n.rows.reduce((s,r)=>s+GD+r.h,0); return n; };
+  const put=(n,b,y)=>{ n.b=b+(n.w-own(n))/2; n.y=y; n.x0=b; nodes.push(n); n.mem.forEach((m,i)=>pos[m.id]={b:n.b+i*(CW+MG),y}); let ry=y+CH; for(const r of n.rows){ ry+=GD; r.y=ry; let x=b+n.sp+(n.w-n.sp-r.w)/2; for(const k of r.ks){ put(k,x,ry); x+=k.w+GB; } ry+=r.h; } };
+  if(st.elders){ /* שתי השושלות זו לצד זו, נפגשות בסבא ישראל וסבתא אסתר; האחים נפתחים בצדדים */
+    const is=P[ROOT_M], es=P[ROOT_F], pa=pathOf(is,-9), pb=pathOf(es,-9), up=Math.max(pa.length,pb.length)-1, C=box(grow(is,st,path,seen),lim0), LV=CH+GD, mid=Math.max(C.w,4*CW+2*MG+18);
+    const sib=(line)=>{ const p=line[line.length-2], q=line[line.length-1]; if(!p) return null; members(p).forEach(m=>seen.add(m.id)); const all=kidsOf(p).filter(c=>c.id!==q.id), n={p,mem:members(p),open:st.open.has(p.id),all:all.length,more:all.length,kids:[],rows:[],sp:0}; if(n.open){ n.more=0; n.kids=all.map(c=>grow(c,st,path,seen)).filter(Boolean); } const bl={mem:[],kids:n.kids,p}; n.bl=n.kids.length?box(Object.assign(bl,{mem:[p]}),2*(2*CW+MG)+GB+SP+2):null; return n; };
+    const A=sib(pa), BB=sib(pb), aw=A&&A.bl?A.bl.w+30:0, bw=BB&&BB.bl?BB.bl.w+30:0, cx=aw+mid/2; put(C,cx-C.w/2,up*LV);
+    const top=(n,line,c,right)=>{ if(!n) return; n.b=c-own(n)/2; n.y=(up-1)*LV; n.mem.forEach((m,i)=>pos[m.id]={b:n.b+i*(CW+MG),y:n.y}); nodes.push(n); links.push([n,line[line.length-1].id]);
+      if(n.bl){ const k=n.bl, bx=right?0:aw+mid+30; put(k,bx,(up-1)*LV); nodes.splice(nodes.indexOf(k),1); n.mem.forEach((m,i)=>pos[m.id]={b:n.b+i*(CW+MG),y:n.y}); n.rows=k.rows; n.sp=k.sp; n.x0=bx; n.kids=k.kids; n.sideX=right?bx+6:bx+6; }
+      let kid=line[line.length-2]; for(let i=line.length-3,l=up-2;i>=0;i--,l--){ const a=line[i], m=members(a), w=m.length*CW+(m.length-1)*MG, kq=pos[kid.id].b+CW/2, u={p:a,mem:m,open:false,all:0,more:0,kids:[],rows:[],sp:0,b:Math.max(0,kq-w/2),y:l*LV}; m.forEach((x,k)=>pos[x.id]={b:u.b+k*(CW+MG),y:u.y}); nodes.push(u); links.push([u,kid.id]); kid=a; } };
+    top(A,pa,cx-(2*CW+MG)/2-8,true); top(BB,pb,cx+(2*CW+MG)/2+8,false); }
+  else { const n=grow(st.root,st,path,seen); box(n,lim0); put(n,0,0); }
+  let W=0, HH=0, mn=0; for(const q of Object.values(pos)){ W=Math.max(W,q.b+CW); HH=Math.max(HH,q.y+CH); mn=Math.min(mn,q.b); } for(const n of nodes) if(n.sp) mn=Math.min(mn,n.x0); for(const n of nodes) if(n.all&&!n.kids.length) HH=Math.max(HH,n.y+CH+26); st.W=W-mn+2*M; st.H=HH+2*M;
+  const X=b=>st.W-M-(b-mn), Y=y=>M+y, cardX=q=>X(q.b)-CW;
   const NS="http://www.w3.org/2000/svg", svg=document.createElementNS(NS,"svg"); svg.setAttribute("width",st.W); svg.setAttribute("height",st.H); svg.setAttribute("aria-hidden","true"); tc.append(svg);
-  const line=(d,hot)=>{ const e=document.createElementNS(NS,"path"); e.setAttribute("d",d); if(hot) e.setAttribute("class","hot"); svg.append(e); };
-  const edge=(n,id,hot)=>{ const a={b:n.b,d:n.d}, q=pos[id], mid=own(n)/2; if(side){ const x1=X(a), y1=M+n.b+mid, x2=X(q)+TW, y2=Y(q)+TH/2, xm=(x1+x2)/2; line(`M${x1+(n.mem.length>1?TW/2:0)} ${y1}H${xm}V${y2}H${x2}`,hot); }
-    else { const x1=st.W-M-n.b-mid, y1=Y(a)+(n.mem.length>1?TH/2:TH), x2=X(q)+TW/2, y2=Y(q), ym=y2-GD/2; line(`M${x1} ${y1}V${ym}H${x2}V${y2}`,hot); } };
-  const hotId=id=>path.includes(id);
-  for(const n of nodes) for(const k of n.kids) edge(n,k.p.id,hotId(n.p.id)&&hotId(k.p.id)); for(const [n,id] of links) edge(n,id,false);
-  for(const n of nodes) for(let i=1;i<n.mem.length;i++){ const a=pos[n.mem[i-1].id], b=pos[n.mem[i].id]; if(side) line(`M${X(a)+TW/2} ${Y(a)+TH}V${Y(b)}`); else line(`M${X(b)+TW} ${Y(a)+TH/2}H${X(a)}`); }
-  for(const n of nodes){ for(const m of n.mem){ const q=pos[m.id], c=el("button","tn"+(m.id===st.focus?" me":hotId(m.id)?" on":"")+(m.dead?" gone":"")); c.type="button"; c.style.left=X(q)+"px"; c.style.top=Y(q)+"px"; const s=el("span","tnn",m.name+(m.dead?" ז״ל":"")); c.append(avatar(m,m.dead?"mem":""),s); c.setAttribute("aria-label",m.name+(m.id===st.focus?" (האדם שבכרטיס)":", לכרטיס")); c.title=m.name; c.onclick=()=>{ if(!st.moved) openPerson(m); }; tc.append(c); }
-    if(n.all&&(n.open||n.more)){ const t=el("button","tx",n.open?"−":"+"+n.more); t.type="button"; t.dataset.id=n.p.id; const a={b:n.b,d:n.d}, mid=own(n)/2; t.style.left=(side?X(a)-20:st.W-M-n.b-mid-17)+"px"; t.style.top=(side?M+n.b+mid-17:Y(a)+TH-6)+"px"; t.setAttribute("aria-expanded",n.open); t.setAttribute("aria-label",(n.open?"סגירת הילדים של ":`פתיחת ${n.more===1?"ילד נוסף":"עוד "+n.more+" ילדים"} של `)+n.p.name); t.onclick=()=>{ if(!st.moved) toggle(st,n.p.id,t); }; tc.append(t); } }
-  st.pos=id=>{ const q=pos[id]; return q&&{x:X(q)+TW/2,y:Y(q)+TH/2}; }; st.bar(); zoomTo(st,st.z); }
+  const L=[], line=(d,hot)=>L.push([d,hot]), hotId=id=>path.includes(id), cen=n=>n.b+own(n)/2, startY=n=>n.y+(n.mem.length>1?CH/2:CH);
+  for(const n of nodes){ n.rows.forEach((r,i)=>{ for(const k of r.ks){ const q=pos[k.p.id], kx=X(q.b+CW/2), bus=Y(n.y+CH+GD/2), rb=Y(r.y-GD/2), side=X(n.x0+6); line(`M${X(cen(n))} ${Y(startY(n))}V${bus}`+(i?`H${side}V${rb}`:"")+`H${kx}V${Y(q.y)}`,hotId(n.p.id)&&hotId(k.p.id)); } });
+    for(let i=1;i<n.mem.length;i++){ const a=pos[n.mem[i-1].id], b=pos[n.mem[i].id]; line(`M${X(a.b+CW)} ${Y(a.y+CH/2)}H${X(b.b)}`); } }
+  for(const [n,id] of links){ const q=pos[id]; line(`M${X(cen(n))} ${Y(startY(n))}V${Y(q.y-GD/2)}H${X(q.b+CW/2)}V${Y(q.y)}`,hotId(n.p.id)&&hotId(id)); }
+  for(const [d,hot] of L.sort((a,b)=>!!a[1]-!!b[1])){ const e=document.createElementNS(NS,"path"); e.setAttribute("d",d); if(hot) e.setAttribute("class","hot"); svg.append(e); }
+  for(const n of nodes){ for(const m of n.mem){ const q=pos[m.id], c=el("button","tn"+(m.id===st.focus?" me":hotId(m.id)?" on":"")+(m.dead?" gone":"")); c.type="button"; c.style.left=cardX(q)+"px"; c.style.top=Y(q.y)+"px"; c.append(avatar(m,m.dead?"mem":""),el("span","tnn",m.name+(m.dead?" ז״ל":""))); c.setAttribute("aria-label",m.name+(m.id===st.focus?" (האדם שבכרטיס)":", לכרטיס")); c.title=m.name; c.onclick=()=>{ if(!st.moved) openPerson(m); }; tc.append(c); }
+    if(n.all&&(n.open||n.more)){ const b=el("button","tx",n.open?"−":"+"+n.more); b.type="button"; b.dataset.id=n.p.id; b.style.left=X(cen(n))-17+"px"; b.style.top=Y(n.y+CH)-9+"px"; b.setAttribute("aria-expanded",n.open); b.setAttribute("aria-label",(n.open?"סגירת הילדים של ":`פתיחת ${n.more===1?"ילד נוסף":"עוד "+n.more+" ילדים"} של `)+n.p.name); b.onclick=()=>{ if(!st.moved) toggle(st,n.p.id,b); }; tc.append(b); } }
+  st.pos=id=>{ const q=pos[id]; return q&&{x:cardX(q)+CW/2,y:Y(q.y)+CH/2}; }; st.bar(); zoomTo(st,st.z); }
 function zoomTo(st,z,cx,cy){ const {tv,tc,ts}=st, old=st.z; z=Math.max(.3,Math.min(1.8,z)); if(cx==null){ cx=tv.clientWidth/2; cy=tv.clientHeight/2; }
   const px=tv.scrollLeft+cx-ts._x, py=tv.scrollTop+cy-ts._y; st.z=z; const w=st.W*z, h=st.H*z; ts.style.width=Math.max(w,tv.clientWidth)+"px"; ts.style.height=h+"px"; ts._nx=Math.max(0,(tv.clientWidth-w)/2); ts._ny=Math.max(0,((st.full?tv.clientHeight:0)-h)/2); tc.style.transform=`translate(${ts._nx}px,${ts._ny}px) scale(${z})`; tc.style.width=st.W+"px"; tc.style.height=st.H+"px";
   if(old){ tv.scrollLeft=px/old*z+ts._nx-cx; tv.scrollTop=py/old*z+ts._ny-cy; } ts._x=ts._nx; ts._y=ts._ny; }
@@ -710,24 +717,24 @@ function makeTree(key,o){ const st=TREES[key]||(TREES[key]={open:new Set(o.open|
   let pin=null; const span=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY); tv.addEventListener("touchstart",e=>{ if(e.touches.length===2) pin=[span(e.touches),st.z]; },{passive:true});
   tv.addEventListener("touchmove",e=>{ if(!pin||e.touches.length!==2) return; e.preventDefault(); const r=tv.getBoundingClientRect(); zoomTo(st,pin[1]*span(e.touches)/pin[0],(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,(e.touches[0].clientY+e.touches[1].clientY)/2-r.top); },{passive:false}); tv.addEventListener("touchend",()=>pin=null);
   tv.addEventListener("wheel",e=>{ if(!e.ctrlKey) return; e.preventDefault(); const r=tv.getBoundingClientRect(); zoomTo(st,st.z*(e.deltaY<0?1.12:.89),e.clientX-r.left,e.clientY-r.top); },{passive:false});
-  const start=()=>{ if(!box.isConnected||!tv.clientWidth) return false; const first=!st.z; if(first) st.z=1; drawTree(st); if(first) zoomTo(st,o.lin?Math.max(.6,Math.min(1,tv.clientWidth/st.W)):Math.max(phone.matches?.72:.85,Math.min(1,tv.clientWidth/st.W))); if(st.full) box.classList.add("full"); tv.scrollLeft=o.lin?0:ts.offsetWidth; centerOn(st,st.focus||(st.elders?ROOT_M:st.root.id)); if(!o.lin&&!st.elders) tv.scrollLeft=ts.offsetWidth; return true; };
-  if(typeof ResizeObserver!=="undefined"){ let ok=false, w=0; new ResizeObserver(()=>{ if(!ok) ok=start(); else if(tv.clientWidth&&tv.clientWidth!==w) zoomTo(st,st.z); w=tv.clientWidth; }).observe(tv); } else setTimeout(start,0);
+  const start=()=>{ if(!box.isConnected||!tv.clientWidth) return false; const first=!st.z; if(first) st.z=1; drawTree(st); if(first) zoomTo(st,o.lin?Math.max(.6,Math.min(1,tv.clientWidth/st.W)):Math.max(phone.matches?.7:.85,Math.min(1,tv.clientWidth/st.W))); if(st.full) box.classList.add("full"); const at=st.focus||(st.elders?ROOT_M:st.root.id); centerOn(st,at); if(!o.lin) tv.scrollTop=0; return true; };
+  if(typeof ResizeObserver!=="undefined"){ let ok=false, w=0; new ResizeObserver(()=>{ if(!ok) ok=start(); else if(tv.clientWidth&&Math.abs(tv.clientWidth-w)>40) drawTree(st); w=tv.clientWidth; }).observe(tv); } else setTimeout(start,0);
   return box; }
 
 /* עץ לכל משפחה, וכן עץ הדורות הקודמים */
 const openAll=st=>{ const all=[]; const w=p=>{ if(all.includes(p.id)) return; all.push(p.id); kidsOf(p).forEach(w); }; w(st.root); all.forEach(i=>st.open.add(i)); };
-function famTree(b){ if(b==="דורות קודמים") return makeTree("elders",{elders:true,side:true,open:[...pathOf(P[ROOT_M],-9),...pathOf(P[ROOT_F],-9)].map(p=>p.id).filter(i=>i!==ROOT_M&&i!==ROOT_F),label:"עץ הדורות הקודמים",buttons:()=>[]});
+function famTree(b){ if(b==="דורות קודמים") return makeTree("elders",{elders:true,open:phone.matches?[]:[pathOf(P[ROOT_M],-9),pathOf(P[ROOT_F],-9)].map(l=>l[l.length-2]).filter(Boolean).map(p=>p.id),label:"עץ הדורות הקודמים",buttons:st=>[["אחים ואחיות של סבא ישראל",ROOT_M],["אחים ואחיות של סבתא אסתר",ROOT_F]].map(([t,i])=>{ const l=pathOf(P[i],-9), q=l[l.length-2]; return {t,on:st.open.has(q.id),f:()=>st.open.has(q.id)?st.open.delete(q.id):st.open.add(q.id)}; })});
   const root=b==="מייסדי המשפחה"?P[ROOT_M]:DATA.people.find(p=>p.branch===b&&p.parents.includes(ROOT_M)); if(!root) return null;
-  return makeTree("fam:"+b,{root,side:true,open:[root.id],label:"עץ "+famName(b),buttons:st=>[{t:"פתיחת כל הדורות",f:()=>openAll(st)},{t:"רק הילדים",f:()=>{ st.open.clear(); st.open.add(st.root.id); }}]}); }
+  return makeTree("fam:"+b,{root,open:[root.id],label:"עץ "+famName(b),buttons:st=>[{t:"פתיחת כל הדורות",f:()=>openAll(st)},{t:"רק הילדים",f:()=>{ st.open.clear(); st.open.add(st.root.id); }}]}); }
 
 /* השושלת בכרטיס */
 function linTree(p){ const anc=p.g<0||p.id===ROOT_M||p.id===ROOT_F;
   if(anc){ const t=pathOf(P[ROOT_M],-9).some(q=>members(q).some(m=>m.id===p.id))?ROOT_M:ROOT_F, path=p.g<0?pathOf(P[t],-9):pathOf(p,-9), i=p.g<0?path.findIndex(q=>members(q).some(m=>m.id===p.id)):0;
-    return makeTree("lin:"+p.id,{lin:true,side:false,sp:true,root:path[Math.max(0,i)],path:path.map(q=>q.id),focus:p.id,setup:()=>{},label:"השושלת של "+p.name,buttons:()=>[]}); }
+    return makeTree("lin:"+p.id,{lin:true,sp:true,root:path[Math.max(0,i)],path:path.map(q=>q.id),focus:p.id,setup:()=>{},label:"השושלת של "+p.name,buttons:()=>[]}); }
   const base=pathOf(p,p.g<=0?-9:1); if(base.length<2&&!members(p).some(m=>m.id!==p.id)&&!canUp(base[0])) return null;
   const b=base[base.length-1], inLaw=b.id!==p.id, par=()=>{ const n=canUp(b); if(!n) return null; return n.parents.length?n:b.parents.map(i=>P[i]).find(q=>q&&q.parents.length)||n; };
   const setup=st=>{ let path=base; const top=base[0]; if(st.up&&canUp(top)) path=[(top.parents.map(i=>P[i]).find(q=>q&&q.id===ROOT_M))||canUp(top),...base]; st.path=path.map(q=>q.id); st.root=path[0]; };
-  const st0=TREES["lin:"+p.id]; const o={lin:true,side:false,focus:p.id,setup,label:"השושלת של "+p.name};
+  const st0=TREES["lin:"+p.id]; const o={lin:true,focus:p.id,setup,label:"השושלת של "+p.name};
   o.buttons=st=>{ const out=[], flip=id=>st.open.has(id)?st.open.delete(id):st.open.add(id), top=base[0];
     /* הורה של ראש המסלול */
     const pr=par(), needUp=()=>{ if(pr&&!st.path.includes(pr.id)&&!base.some(q=>members(q).some(m=>m.id===pr.id))){ st.up=true; setup(st); } };
