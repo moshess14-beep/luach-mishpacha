@@ -156,11 +156,17 @@ api.photo = LIVE ? async()=>{ throw new Error("unsupported"); }
 const $=id=>document.getElementById(id);
 const el=(tag,cls,txt)=>{const x=document.createElement(tag);if(cls)x.className=cls;if(txt!=null)x.textContent=txt;return x};
 let P={}, EV=[], SUBS=[];
+/* קשר משפחתי שעודכן: הורים, זוגיות, או הסרת כפילות (שורה "הוסר" בגיליון) */
+function applyLink(id,kind,text,rel){ const p=P[id], q=P[rel]; if(kind==="הוסר"){ if(!p||Object.values(P).some(c=>c.parents.includes(id))) return; for(const s of p.spouses) if(P[s]) P[s].spouses=P[s].spouses.filter(x=>x!==id); delete P[id]; return; }
+  if(!p||!q||p===q) return; if(text==="בן זוג"){ if(p.parents.includes(rel)||q.parents.includes(id)) return; if(!p.spouses.includes(rel)) p.spouses.push(rel); if(!q.spouses.includes(id)) q.spouses.push(id); if(p.branch==="נוספו ע״י המשפחה"||(!p.parents.length&&q.parents.length)){ p.branch=q.branch; p.g=q.g; if(!p.parents.length) p.rel="בן/בת זוג"; } return; }
+  if(text!=="הורים") return; const up=(x,s)=>x===id||P[x]&&!s.has(x)&&(s.add(x),P[x].parents.some(y=>up(y,s))); const par=[rel,...q.spouses.filter(x=>P[x]).slice(0,1)]; if(par.some(x=>up(x,new Set()))) return; p.parents=par;
+  const down=(x,g,b,s)=>{ if(s.has(x)) return; s.add(x); P[x].g=g; P[x].branch=b; for(const y of P[x].spouses) if(P[y]&&!P[y].parents.length){ P[y].g=g; P[y].branch=b; } for(const c of Object.values(P)) if(c.parents.includes(x)) down(c.id,g+1,b,s); }; down(id,q.g+1,q.branch==="מייסדי המשפחה"?p.branch:q.branch,new Set()); }
 function rebuild(){
   P=Object.fromEntries(DATA.people.map(p=>[p.id,{...p,parents:[...p.parents],spouses:[...p.spouses],added:null}]));
   EV=DATA.events.map(e=>({...e,by:null}));
   // שורה: [זמן, מי, מזהה, שם, סוג, יום, חודש, שנה, עברי, לועזי, אחרי שקיעה, טקסט, קשור, מזהה שורה]
   for(const r of SUBS){ const [ts,by,id,name,kind,d,m,y,,,,text,rel,rowId]=r; const info={by,ts}; const cert=/^\[בספק\]/.test(String(text||""))?"בספק":"ודאי";
+    if(kind==="קשר"||kind==="הוסר"){ applyLink(id,kind,text,rel); if(!P[id]) EV=EV.filter(e=>!e.ids.includes(id)); continue; }
     if(kind==="תמונה"){ if(P[id]&&text) P[id].photo=String(text); continue; }
     if(kind==="שינוי שם"){ if(P[id]&&String(name).trim()) P[id].name=String(name).trim(); continue; }
     if(String(kind).startsWith("חופשי:")){ const nid=String(rowId), k2=String(kind).slice(6); if(P[nid]||!d||!m) continue;
