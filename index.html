@@ -233,6 +233,24 @@ dialog[open]{display:flex;flex-direction:column}.card{overflow-y:auto;overscroll
   .foot{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
   .f input,.f select,.f textarea,.who input{font-size:16px}
 }
+/* ---- עצי משפחה ופרטי קשר ---- */
+.tree{border:1px solid var(--line);border-radius:12px;background:#fffefd;overflow:hidden;margin:14px 0;grid-column:1/-1;min-width:0}
+.tbar{display:flex;flex-wrap:wrap;gap:8px;padding:8px;border-bottom:1px solid var(--line);align-items:center;justify-content:space-between}
+.topt,.tctl{display:flex;flex-wrap:wrap;gap:6px}.tbar button{background:#fff;border:1px solid #cdbfc2;border-radius:8px;min-height:40px;min-width:40px;padding:3px 10px;font-size:.88rem;color:var(--ink)}
+.topt button[aria-pressed=true]{background:var(--blush);border-color:var(--berry);color:var(--berry);font-weight:600}
+.tv{overflow:auto;direction:ltr;touch-action:pan-x pan-y;max-height:620px;cursor:grab;overscroll-behavior-x:contain}.tv:active{cursor:grabbing}.lin .tv{max-height:560px}
+.ts{position:relative;overflow:hidden}.tc{position:absolute;inset:0 auto auto 0;transform-origin:0 0}
+.tc svg{position:absolute;inset:0 auto auto 0}.tc path{fill:none;stroke:#c4b3b8;stroke-width:1.6}.tc path.hot{stroke:var(--berry);stroke-width:2.6}
+.tn{position:absolute;width:150px;height:52px;direction:rtl;display:flex;align-items:center;gap:7px;padding:4px 6px;background:#fff;border:1px solid #cdbfc2;border-radius:10px;text-align:start;line-height:1.15;font-size:.84rem;color:var(--ink);user-select:none}
+.tn .av{width:40px;height:40px;font-size:.84rem;pointer-events:none}.tnn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;min-width:0;overflow-wrap:anywhere}
+.tn:hover{border-color:var(--berry)}.tn.on{border-color:var(--berry);font-weight:500}.tn.me{background:var(--berry);border-color:var(--berry);color:#fff;font-weight:600}.tn.gone:not(.me){background:var(--quiet)}
+.tx{position:absolute;min-width:34px;height:34px;border-radius:17px;border:1.5px solid var(--berry);background:#fff;color:var(--berry);font-weight:600;font-size:.84rem;padding:0 4px;line-height:1;direction:ltr}.tx[aria-expanded=true]{border-color:#cdbfc2;color:var(--soft)}
+.tree.full{position:fixed;inset:0;z-index:30;margin:0;border:0;border-radius:0;display:flex;flex-direction:column;background:var(--bg)}.tree.full .tv{flex:1;max-height:none;min-height:0}.tfull{overflow:hidden}
+.ci h3.lh{font-size:1.02rem;font-weight:600;margin:18px 0 0}.ci .tree{margin:8px 0 14px}
+.con{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.con h3{font-size:1.02rem;font-weight:600;margin:0 0 6px}.con .line{display:flex;gap:8px;margin:6px 0}.con input{min-height:46px;border:1.5px solid #cdbfc2;border-radius:8px;padding:8px 12px;font:inherit;font-size:16px;min-width:0;flex:1;max-width:220px}.con .help{color:var(--soft);font-size:.9rem}.cr{padding:4px 0}.cr a{color:var(--berry)}
+.f label .help{display:block;margin-top:8px}.scope label{display:block;padding:7px 0}.f input[type=radio]{min-height:0!important;width:1.15em!important;height:1.15em;accent-color:var(--berry);vertical-align:-.2em}
+.pk{display:block;width:100%;text-align:start;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-top:5px}.pk small{display:block;color:var(--soft)}
+@media (max-width:820px){.tbar{padding:6px}.topt{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:2px}.topt button{white-space:nowrap;flex:none}.tctl button{padding:3px 9px}}
 </style>
 </head>
 <body>
@@ -486,10 +504,10 @@ let dirty=()=>false; function tryClose(){ if(editing&&dirty()&&!confirm("יש ש
 function openPerson(p,Y=T.y,back=false){
   if(editing&&dirty()&&!confirm("יש שינויים שעוד לא נשמרו. לעבור בלי לשמור?")) return; editing=false; dirty=()=>false;
   if($("dlg").open){ if(!back&&P[$("dlg").dataset.id]&&$("dlg").dataset.id!==p.id) trail.push($("dlg").dataset.id); } else trail=[]; $("dlg").dataset.id=p.id;
-  const b=$("dlgBody"); b.replaceChildren(); const ci=el("div","ci"), q=P[trail[trail.length-1]];
+  const fs=fullTree(); if(fs&&$("dlg").contains(fs.box)) setFull(fs,false); const b=$("dlgBody"); b.replaceChildren(); const ci=el("div","ci"), q=P[trail[trail.length-1]];
   b.append(bar(q&&(()=>{ trail.pop(); openPerson(q,Y,true); }),q&&"חזרה ל"+q.name)); if(flash){ const m=el("div","msg"+(flash.bad?" bad":""),flash.t); m.setAttribute("role","status"); b.append(m); flash=null; } b.append(ci);
   if(p.photo) loadPhoto(p.photo).then(src=>{ if(src&&$("dlg").dataset.id===p.id&&ci.isConnected){ const im=el("img"); im.alt="תמונה של "+p.name; im.src=src; b.prepend(im); } });
-  ci.append(el("h2",null,p.name+(p.nee?` (לבית ${p.nee})`:"")+(p.dead?" ז״ל":""))); const wh=el("div","where"); wh.append(lineageEl(p)); ci.append(wh);
+  ci.append(el("h2",null,p.name+(p.nee?` (לבית ${p.nee})`:"")+(p.dead?" ז״ל":""))); const wh=el("div","where"); wh.append(lineageEl(p)); ci.append(wh); const lt=linTree(p); if(lt) ci.append(el("h3","lh","השושלת המשפחתית"),lt); if(lt||p.g<=0){ const fb=BRANCH_OF(p), gb=el("button","add","לעץ המלא: "+famName(fb)); gb.onclick=()=>goFamily(fb); ci.append(gb); } const cs=conSec(p);
   const evs=EV.filter(e=>e.ids.includes(p.id)), box=el("div"); box.style.marginTop="14px"; evs.forEach(e=>box.append(evLine(e,Y,p)));
   const miss=(t,key)=>{ const w=el("div","evl"), k=el("button","add",t); k.onclick=()=>openEdit(p,key); w.append(icon("miss"),k); box.append(w); };
   if(!evs.some(e=>e.kind==="לידה")) miss("תאריך הלידה חסר. להוספה","לידה:"); if(p.dead&&!evs.some(e=>e.kind==="פטירה")) miss("תאריך הפטירה חסר. להוספה","פטירה:");
@@ -500,7 +518,7 @@ function openPerson(p,Y=T.y,back=false){
   row("הורים",p.parents.map(i=>P[i])); row(p.spouses.length>1?"בני זוג":sexOf(p)==="f"?"בן זוג":sexOf(p)==="m"?"בת זוג":"בן או בת זוג",p.spouses.map(i=>P[i])); row("ילדים",DATA.people.filter(c=>c.parents.includes(p.id)),true);
   if(p.g>=1) dl.append(el("dt",null,"משפחה"),el("dd",null,famName(p.branch))); if(p.notes) dl.append(el("dt",null,"הערות"),el("dd",null,p.notes)); ci.append(dl);
   const quick=(t,k)=>{ const a=el("button","add",t); a.onclick=()=>openEdit(p,k); const d=el("div"); d.append(a); ci.append(d); }; if(p.g>=1){ quick("הוספת ילד או ילדה","child"); if(!p.spouses.length) quick("הוספת בן או בת זוג","spouse"); } if(!p.photo) quick("הוספת תמונה","photo");
-  const le=lastEdit(p.id); if(le) ci.append(el("div","last",le));
+  if(cs) ci.append(cs); const le=lastEdit(p.id); if(le) ci.append(el("div","last",le));
   const s=STORIES[p.id]; if(s){ const ab=el("div","about"); if(s.intro) ab.append(el("p",null,s.intro)); if(s.stories&&s.stories.length){ ab.append(el("h3",null,"סיפורים")); for(const st of s.stories){ const d=el("details"); d.append(el("summary",null,st.title),el("p",null,st.text)); if(st.source) d.append(el("div","src",st.source)); ab.append(d); } } if(s.bio) ab.append(el("h3",null,"קורות חיים"),el("p",null,s.bio)); ci.append(ab); }
   const ft=el("div","foot"), pen=el("button","pen full"); pen.append(icon("pen"),"עריכה והשלמת פרטים"); pen.onclick=()=>openEdit(p); ft.append(pen); b.append(ft);
   if(!$("dlg").open) $("dlg").showModal(); b.scrollTop=0;
@@ -587,18 +605,25 @@ function openEdit(p,key){
   const fp=sec("תמונה"), pb=el("button","pen",p.photo?"החלפת התמונה":"בחירת תמונה"), pi=el("input"); pi.type="file"; pi.accept="image/*"; pi.hidden=true; let photo=""; fp.append(pb,pi); pb.onclick=()=>pi.click(); S.photo=fp; fp._open=()=>setTimeout(()=>{ fp.scrollIntoView({block:"center"}); pb.focus({preventScroll:true}); },30);
   pi.onchange=async()=>{ const file=pi.files[0]; if(!file) return; try{ const bmp=await createImageBitmap(file), k=Math.min(1,1100/Math.max(bmp.width,bmp.height)), c=document.createElement("canvas"); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k); c.getContext("2d").drawImage(bmp,0,0,c.width,c.height); let q=.84,d; do{ d=c.toDataURL("image/jpeg",q).split(",")[1]; q-=.08; }while(d.length>210000&&q>.1); if(d.length>218000) throw 0; photo=d; fp.querySelector("img")?.remove(); const im=el("img"); im.alt="התמונה שנבחרה"; im.src="data:image/jpeg;base64,"+d; fp.insertBefore(im,pb); pb.textContent="בחירת תמונה אחרת"; err.textContent=""; }catch(x){ err.textContent="לא הצלחנו לפתוח את התמונה. אפשר לנסות תמונה אחרת."; } };
   if(!p.dead&&p.g>=1){ const f=sec("פטירה"), a=el("button","add","הוספת תאריך פטירה"); f.append(a); a.onclick=()=>{ f.remove(); const g=dateSec("תאריך פטירה","פטירה"); ci.insertBefore(g,fo); g._open(true); }; }
+  const picker=(f,label,ok0,on)=>{ const w=el("div","new"), i=el("input"), r=el("div"); i.placeholder=label; i.setAttribute("aria-label",label); w.append(i,r); f.append(w); let got=null; i.oninput=()=>{ got=null; const q=i.value.trim(); r.replaceChildren(); if(!q) return; DATA.people.filter(x=>x.name.includes(q)&&ok0(x)).slice(0,8).forEach(x=>{ const k=el("button","pk",x.name); k.type="button"; const s=el("small"); s.textContent=(d=>{ d.append(lineageEl(x)); return d.textContent; })(el("div")); k.append(s); k.onclick=()=>{ got=x; i.value=x.name; r.replaceChildren(el("div","prev","נבחר: "+x.name)); }; r.append(k); }); if(!r.childNodes.length) r.append(el("div","help","אין שם כזה ברשימה.")); }; setTimeout(()=>{ w.scrollIntoView({block:"center"}); i.focus({preventScroll:true}); },30); return ()=>{ if(i.value.trim()&&!got) throw new Error("בחרו שם מהרשימה שמתחת לשדה."); return got; }; };
+  if(p.g>=1){ const f=sec("קשרים במשפחה"), below=new Set(), dn=x=>{ for(const c of KIDS[x]||[]) if(!below.has(c.id)){ below.add(c.id); dn(c.id); } }; dn(p.id); if(p.parents.length) f.append(el("div","help","הורים: "+nameOfCouple(p)));
+    const link=(t,lbl,kind,okf)=>{ const a=el("button","add",t); a.type="button"; const d=el("div"); d.append(a); f.append(d); a.onclick=()=>{ d.remove(); const g=picker(f,lbl,okf); get.push(()=>{ const x=g(); return x?[mk(p.id,p.name,"קשר",blank,kind,x.id)]:[]; }); }; };
+    link(p.parents.length?"ההורים הרשומים אינם נכונים? לשינוי":"קישור להורים שכבר ברשימה","שם אחד ההורים","הורים",x=>x.id!==p.id&&!below.has(x.id)&&!p.spouses.includes(x.id)&&(x.g>=1||x.id===ROOT_M)&&!x.spouses.some(s=>below.has(s)||s===p.id));
+    if(!p.spouses.length) link("בן או בת הזוג כבר מופיעים ברשימה? לקישור","שם בן או בת הזוג","בן זוג",x=>x.id!==p.id&&!x.spouses.length&&x.g>=1&&!below.has(x.id)&&!p.parents.includes(x.id)); }
+  let conRows=()=>[]; if(CONTACTS_ON&&!p.dead){ const [cf,cr]=conForm(p,sec); S.con=cf; conRows=cr; }
   const fo=sec("משהו אחר שצריך לתקן"), ta=el("textarea"); ta.rows=2; ta.placeholder="למשל: שם נעורים, קשר משפחתי שגוי, אדם שמופיע פעמיים"; ta.setAttribute("aria-label","הערה"); fo.append(ta); get.push(()=>ta.value.trim().length>1?[mk(p.id,p.name,"תיקון",blank,ta.value.trim())]:[]);
   const ft=el("div","foot"), who=el("label","who"), wi=el("input"), err=el("div","err"), ok=el("button","pen full","שמירה"), dls=el("datalist"); err.setAttribute("role","alert"); dls.id="whoList"; [...new Set(DATA.people.filter(x=>x.g>=1&&!x.dead).map(x=>x.name))].forEach(n=>dls.append(new Option(n))); wi.setAttribute("list","whoList"); wi.value=LS.get("hessFiller")||""; wi.placeholder="השם שלכם"; wi.autocomplete="off"; who.append(el("b",null,"מי מעדכן?"),wi,dls); ft.append(who,err,ok); b.append(ft);
-  const collect=()=>get.flatMap(g=>g()); dirty=()=>{ if(photo) return true; try{ return collect().length>0; }catch(e){ return true; } };
-  ok.onclick=async()=>{ err.textContent=""; let rows; try{ rows=collect(); }catch(e){ err.textContent=e.message; return; } if(!rows.length&&!photo){ err.textContent="עוד לא שיניתם כלום."; return; }
+  const collect=()=>get.flatMap(g=>g()); dirty=()=>{ if(photo) return true; try{ return collect().length+conRows().length>0; }catch(e){ return true; } };
+  ok.onclick=async()=>{ err.textContent=""; let rows, crows; try{ rows=collect(); crows=conRows(); }catch(e){ err.textContent=e.message; return; } if(!rows.length&&!photo&&!crows.length){ err.textContent="עוד לא שיניתם כלום."; return; }
     const by=wi.value.trim(); if(by.length<2){ err.textContent="רק כתבו את השם שלכם, כדי שנדע מי עדכן."; wi.focus(); return; } LS.set("hessFiller",by); ok.disabled=true; ok.textContent="שומר…";
-    try{ for(let i=0;i<rows.length;i+=20){ SUBS=await post({rows:rows.slice(i,i+20).map(r=>[by,...r])}); } }catch(e){ ok.disabled=false; ok.textContent="שמירה"; err.textContent="לא נשמר. מה שמילאתם עדיין כאן, אפשר ללחוץ שוב על שמירה."; return; }
+    try{ if(crows.length) await saveCon(by,crows); for(let i=0;i<rows.length;i+=20){ SUBS=await post({rows:rows.slice(i,i+20).map(r=>[by,...r])}); } }catch(e){ ok.disabled=false; ok.textContent="שמירה"; err.textContent="לא נשמר. מה שמילאתם עדיין כאן, אפשר ללחוץ שוב על שמירה."; return; }
     flash={t:"נשמר, וכבר מופיע בלוח. תודה!"}; if(photo) try{ SUBS=await post({photo:{by,id:p.id,name:P[p.id].name,data:photo}}); }catch(e){ flash={bad:true,t:"התמונה לא נשמרה. אפשר לנסות שוב דרך עריכה."+(rows.length?" שאר הפרטים נשמרו.":"")}; }
     refresh(); editing=false; dirty=()=>false; openPerson(P[p.id],T.y,true); };
   if(!$("dlg").open) $("dlg").showModal(); b.scrollTop=0; if(key&&S[key]&&S[key]._open) S[key]._open(true);
 }
 function refresh(){ applySubs(SUBS); buildEV(); buildBR(); fillBranches(); renderAll(); }
-$("dlg").addEventListener("click",e=>{ if(e.target===$("dlg")) tryClose(); }); $("dlg").addEventListener("cancel",e=>{ e.preventDefault(); tryClose(); });
+$("dlg").addEventListener("click",e=>{ if(e.target===$("dlg")) tryClose(); }); $("dlg").addEventListener("cancel",e=>{ e.preventDefault(); const s=fullTree(); if(s&&$("dlg").contains(s.box)){ setFull(s,false); return; } tryClose(); });
+$("dlg").addEventListener("close",()=>{ const s=fullTree(); if(s&&$("dlg").contains(s.box)) setFull(s,false); });
 /* ---------- כפתור העריכה הראשי: מחפשים אדם ועורכים ---------- */
 function openFinder(){ trail=[]; editing=false; dirty=()=>false; $("dlg").dataset.id=""; const b=$("dlgBody"), ci=el("div","ci"), i=el("input","find"), box=el("div"); b.replaceChildren(bar(),ci); ci.append(el("h2",null,"את מי לערוך?"),el("p","lead","כתבו שם ובחרו. כדי להוסיף ילד או בן זוג, בחרו את ההורה או את בן הזוג.")); i.type="search"; i.placeholder="שם"; i.setAttribute("aria-label","חיפוש שם"); i.style.width="100%"; ci.append(i,box);
   const list=()=>{ const q=i.value.trim(); box.replaceChildren(); if(!q) return; const r=DATA.people.filter(p=>p.name.includes(q)).sort((a,c)=>(c.name.startsWith(q)-a.name.startsWith(q))||a.name.localeCompare(c.name,"he")).slice(0,25); r.forEach(p=>{ const h=el("div","hit"), x=el("div"), n=nameBtn(p), l=el("div","r"), k=el("button","pen full"); n.style.fontWeight="600"; l.append(lineageEl(p)); x.append(n,l); k.append(icon("pen"),"עריכה"); k.setAttribute("aria-label","עריכת "+p.name); k.onclick=()=>openEdit(p); h.append(x,k); box.append(h); }); if(!r.length) box.append(el("p","lead","לא מצאנו שם כזה. נסו שם פרטי בלבד.")); };
@@ -614,21 +639,152 @@ function updates(){ const seen=new Set(BASE), last={}, out=[];
     else if(String(kind).startsWith("חופשי:")){ if(!P[rowId]) continue; u.a="הצטרפות ללוח: "; u.who=[P[rowId]]; }
     else if(kind==="תמונה"){ if(!P[id]) continue; u.a="נוספה תמונה של "; u.who=[P[id]]; }
     else if(kind==="שינוי שם"){ if(!P[id]) continue; const was=(String(text).match(/^שם קודם: (.*?)(?: · |$)/)||[])[1]; u.a="עודכן השם של "; u.who=[P[id]]; if(was) u.z=` (קודם: ${was})`; }
+    else if(kind==="קשר"){ if(!P[id]||!P[rel]) continue; u.a=text==="הורים"?"עודכנו ההורים של ":"עודכן קשר הזוגיות של "; u.who=[P[id]]; u.z=": "+(text==="הורים"?nameOfCouple(P[id]):P[rel].name); }
+    else if(kind==="פרטי קשר"){ if(!P[id]) continue; u.a="עודכנו פרטי הקשר של "; u.who=[P[id]]; }
     else if(kind==="תיקון"){ if(!P[id]) continue; u.a="נכתבה הערה על "; u.who=[P[id]]; } else continue; out.push(u); } return out.reverse(); }
 function upRow(u){ const d=el("div","up"); d.append(u.a,nameLinks(u.who),u.z); if(u.k){ d.append(", "); d.append(lineageEl(u.k)); } d.append(el("small",null,`${u.by}, ${fmtWhen(u.ts)}`)); return d; }
 function renderLog(){ const U=updates(), s=$("logShort"), f=$("log"); s.replaceChildren(...U.slice(0,6).map(upRow)); if(!U.length) s.append(el("div","none",SUBS.length?"אין עדכונים.":"טוען עדכונים…")); let n=60; const draw=()=>{ f.replaceChildren(...U.slice(0,n).map(upRow)); if(U.length>n){ const b=el("button","out","הצגת עוד"); b.onclick=()=>{ n+=60; draw(); }; f.append(b); } }; draw(); }
 
+/* ---------- עצי משפחה: מצוירים בכל פעם מחדש מתוך אותם אנשים וקשרים שבכרטיסים ---------- */
+const TW=150, TH=52, TREES={}, ROOT_M="HES-0001", ROOT_F="HES-0002";
+let KIDS={};
+function indexKids(){ KIDS={}; for(const p of DATA.people) for(const x of p.parents) (KIDS[x]||=[]).push(p); }
+/* תא משפחתי: האדם, בני הזוג, וההורה השני של הילדים (גם אם לא נרשם כבן זוג) */
+function members(p){ const s=[p.id]; for(const i of p.spouses) if(P[i]&&!s.includes(i)) s.push(i); for(const c of KIDS[p.id]||[]) for(const i of c.parents) if(P[i]&&!s.includes(i)) s.push(i);
+  for(const i of [...s]) if(i!==p.id) for(const j of P[i].spouses) if(P[j]&&!s.includes(j)) s.push(j); return s.map(i=>P[i]); }
+function kidsOf(p){ const seen=new Set(), out=[]; for(const m of members(p)) for(const c of KIDS[m.id]||[]) if(!seen.has(c.id)){ seen.add(c.id); out.push(c); }
+  const age=c=>{ const e=birthOf(c); return e&&e.y?toRD(e.y,e.m,e.d):0; }; return out.every(age)?out.sort((a,b)=>age(a)-age(b)):out; }
+/* מסלול הדם: מהאדם (או מבן הזוג שלו) ועד הילד של סבא ישראל וסבתא אסתר, או עד ראש השושלת */
+function pathOf(p,stopG=1){ let c=p.parents.length?p:p.spouses.map(i=>P[i]).find(q=>q&&q.parents.length)||p; const out=[c], seen=new Set([c.id]);
+  while(c.parents.length&&c.g>stopG){ const n=c.parents.map(i=>P[i]).filter(Boolean), q=n.find(x=>x.parents.length)||n[0]; if(!q||seen.has(q.id)) break; seen.add(q.id); out.unshift(q); c=q; } return out; }
+const canUp=p=>p.parents.map(i=>P[i]).find(Boolean);
+
+/* בניית העץ הגלוי. st.open = מי פתוח; path = המסלול המודגש */
+function grow(p,st,path,seen,hideId){ if(seen.has(p.id)) return null; seen.add(p.id); const i=path.indexOf(p.id), on=i>=0, mem=(st.lin&&!on&&!st.sp)?[p]:members(p); mem.forEach(m=>seen.add(m.id));
+  const all=kidsOf(p).filter(c=>c.id!==hideId), open=st.open.has(p.id), next=on&&path[i+1], show=open?all:all.filter(c=>c.id===next); if(!open&&!st.lin) show.length=0;
+  const n={p,mem,open,all:all.length,kids:show.map(c=>grow(c,st,path,seen,hideId)).filter(Boolean)}; n.more=all.length-show.length; return n; }
+function drawTree(st){
+  if(st.lin) st.side=phone.matches&&st.open.size>0; const {box,side}=st, tv=st.tv, tc=st.tc, path=st.path||[], GB=side?10:14, GD=44; tc.replaceChildren();
+  const seen=new Set(); let roots=[], links=[];
+  if(st.elders){ const a=P[ROOT_M], es=P[ROOT_F], ra=pathOf(a,-9)[0], rb=pathOf(es,-9)[0]; const A=grow(ra,st,path,seen); if(A&&A.kids.length){ A.kids.sort((x,y)=>(x.p.id===ROOT_M)-(y.p.id===ROOT_M)); } const B=grow(rb,st,path,seen,ROOT_F);
+    const dep=p=>pathOf(p,-9).length, mx=Math.max(dep(a),dep(es)); A.d0=mx-dep(a); B.d0=mx-dep(es); roots=[A,B];
+    const find=(n,id)=>n.p.id===id||n.mem.some(m=>m.id===id)?n:n.kids.map(k=>find(k,id)).find(Boolean); const from=find(B,es.parents[0]); if(from&&find(A,ROOT_F)) links.push([from,ROOT_F]); }
+  else roots=[grow(st.root,st,path,seen)].filter(Boolean);
+  const own=n=>side?n.mem.length*TH+(n.mem.length-1)*5:n.mem.length*TW+(n.mem.length-1)*12, D=side?TW:TH;
+  const size=n=>{ n.kw=n.kids.reduce((s,k,i)=>s+size(k)+(i?GB:0),0); return n.w=Math.max(own(n),n.kw); };
+  let off=0, depth=0; const pos={}, nodes=[]; const place=(n,b,d)=>{ nodes.push(n); depth=Math.max(depth,d+1); n.b=b+(n.w-own(n))/2; n.d=d; n.mem.forEach((m,i)=>pos[m.id]={b:n.b+i*((side?TH+5:TW+12)),d}); let x=b+(n.w-n.kw)/2; for(const k of n.kids){ place(k,x,d+1); x+=k.w+GB; } };
+  for(const r of roots){ size(r); place(r,off,r.d0||0); off+=r.w+24; } off-=24; const M=26, len=depth*D+(depth-1)*GD; st.W=(side?len:off)+2*M; st.H=(side?off:len)+2*M;
+  /* קואורדינטות: בעץ אנכי הילד הראשון מימין; בעץ שוכב הדור הראשון מימין */
+  const X=q=>side?st.W-M-q.d*(TW+GD)-TW:st.W-M-q.b-TW, Y=q=>side?M+q.b:M+q.d*(TH+GD);
+  const NS="http://www.w3.org/2000/svg", svg=document.createElementNS(NS,"svg"); svg.setAttribute("width",st.W); svg.setAttribute("height",st.H); svg.setAttribute("aria-hidden","true"); tc.append(svg);
+  const line=(d,hot)=>{ const e=document.createElementNS(NS,"path"); e.setAttribute("d",d); if(hot) e.setAttribute("class","hot"); svg.append(e); };
+  const edge=(n,id,hot)=>{ const a={b:n.b,d:n.d}, q=pos[id], mid=own(n)/2; if(side){ const x1=X(a), y1=M+n.b+mid, x2=X(q)+TW, y2=Y(q)+TH/2, xm=(x1+x2)/2; line(`M${x1+(n.mem.length>1?TW/2:0)} ${y1}H${xm}V${y2}H${x2}`,hot); }
+    else { const x1=st.W-M-n.b-mid, y1=Y(a)+(n.mem.length>1?TH/2:TH), x2=X(q)+TW/2, y2=Y(q), ym=y2-GD/2; line(`M${x1} ${y1}V${ym}H${x2}V${y2}`,hot); } };
+  const hotId=id=>path.includes(id);
+  for(const n of nodes) for(const k of n.kids) edge(n,k.p.id,hotId(n.p.id)&&hotId(k.p.id)); for(const [n,id] of links) edge(n,id,false);
+  for(const n of nodes) for(let i=1;i<n.mem.length;i++){ const a=pos[n.mem[i-1].id], b=pos[n.mem[i].id]; if(side) line(`M${X(a)+TW/2} ${Y(a)+TH}V${Y(b)}`); else line(`M${X(b)+TW} ${Y(a)+TH/2}H${X(a)}`); }
+  for(const n of nodes){ for(const m of n.mem){ const q=pos[m.id], c=el("button","tn"+(m.id===st.focus?" me":hotId(m.id)?" on":"")+(m.dead?" gone":"")); c.type="button"; c.style.left=X(q)+"px"; c.style.top=Y(q)+"px"; const s=el("span","tnn",m.name+(m.dead?" ז״ל":"")); c.append(avatar(m,m.dead?"mem":""),s); c.setAttribute("aria-label",m.name+(m.id===st.focus?" (האדם שבכרטיס)":", לכרטיס")); c.title=m.name; c.onclick=()=>{ if(!st.moved) openPerson(m); }; tc.append(c); }
+    if(n.all&&(n.open||n.more)){ const t=el("button","tx",n.open?"−":"+"+n.more); t.type="button"; t.dataset.id=n.p.id; const a={b:n.b,d:n.d}, mid=own(n)/2; t.style.left=(side?X(a)-20:st.W-M-n.b-mid-17)+"px"; t.style.top=(side?M+n.b+mid-17:Y(a)+TH-6)+"px"; t.setAttribute("aria-expanded",n.open); t.setAttribute("aria-label",(n.open?"סגירת הילדים של ":`פתיחת ${n.more===1?"ילד נוסף":"עוד "+n.more+" ילדים"} של `)+n.p.name); t.onclick=()=>{ if(!st.moved) toggle(st,n.p.id,t); }; tc.append(t); } }
+  st.pos=id=>{ const q=pos[id]; return q&&{x:X(q)+TW/2,y:Y(q)+TH/2}; }; st.bar(); zoomTo(st,st.z); }
+function zoomTo(st,z,cx,cy){ const {tv,tc,ts}=st, old=st.z; z=Math.max(.3,Math.min(1.8,z)); if(cx==null){ cx=tv.clientWidth/2; cy=tv.clientHeight/2; }
+  const px=tv.scrollLeft+cx-ts._x, py=tv.scrollTop+cy-ts._y; st.z=z; const w=st.W*z, h=st.H*z; ts.style.width=Math.max(w,tv.clientWidth)+"px"; ts.style.height=h+"px"; ts._nx=Math.max(0,(tv.clientWidth-w)/2); ts._ny=Math.max(0,((st.full?tv.clientHeight:0)-h)/2); tc.style.transform=`translate(${ts._nx}px,${ts._ny}px) scale(${z})`; tc.style.width=st.W+"px"; tc.style.height=st.H+"px";
+  if(old){ tv.scrollLeft=px/old*z+ts._nx-cx; tv.scrollTop=py/old*z+ts._ny-cy; } ts._x=ts._nx; ts._y=ts._ny; }
+function centerOn(st,id){ const q=st.pos(id); if(!q) return; st.tv.scrollLeft=q.x*st.z+st.ts._x-st.tv.clientWidth/2; st.tv.scrollTop=q.y*st.z+st.ts._y-st.tv.clientHeight/2; }
+/* פתיחה או סגירה של חלק בעץ, בלי שהעץ "יקפוץ": האדם שנלחץ נשאר במקומו על המסך */
+function redrawAt(st,id){ const q=st.pos(id), sx=q?q.x*st.z+st.ts._x-st.tv.scrollLeft:0, sy=q?q.y*st.z+st.ts._y-st.tv.scrollTop:0; drawTree(st); const r=st.pos(id); if(q&&r){ st.tv.scrollLeft=r.x*st.z+st.ts._x-sx; st.tv.scrollTop=r.y*st.z+st.ts._y-sy; } }
+function toggle(st,id,btn){ st.open.has(id)?st.open.delete(id):st.open.add(id); redrawAt(st,id); const b=[...st.tc.querySelectorAll(".tx")].find(x=>x.dataset.id===id); if(b) b.focus({preventScroll:true}); }
+function fitTree(st){ const tv=st.tv; zoomTo(st,Math.min(1.2,(tv.clientWidth-4)/st.W,(st.full?tv.clientHeight:560)/st.H)); }
+function setFull(st,on){ st.full=on; st.box.classList.toggle("full",on); document.documentElement.classList.toggle("tfull",on); st.bar(); const id=st.focus||st.root?.id||ROOT_M; zoomTo(st,st.z); centerOn(st,id); }
+const fullTree=()=>Object.values(TREES).find(s=>s.full&&s.box.isConnected);
+addEventListener("keydown",e=>{ const s=e.key==="Escape"&&!($("dlg").open&&!$("dlg").querySelector(".tree.full"))&&fullTree(); if(s){ e.preventDefault(); e.stopPropagation(); setFull(s,false); } },true);
+
+/* key = זהות העץ, כדי שמה שנפתח יישאר פתוח גם אחרי עדכון נתונים */
+function makeTree(key,o){ const st=TREES[key]||(TREES[key]={open:new Set(o.open||[]),z:0}); Object.assign(st,o,{open:st.open}); if(o.lin&&st.up!=null) o.setup(st);
+  const box=st.box=el("div","tree"+(o.lin?" lin":"")), bar=el("div","tbar"), tv=st.tv=el("div","tv"), ts=st.ts=el("div","ts"), tc=st.tc=el("div","tc"); ts._x=ts._y=0; tv.tabIndex=0; tv.setAttribute("role","group"); tv.setAttribute("aria-label",o.label||"עץ משפחה"); ts.append(tc); tv.append(ts); box.append(bar,tv);
+  st.bar=()=>{ const had=bar.contains(document.activeElement)?document.activeElement.dataset.k:""; bar.replaceChildren(); const ctl=el("div","tctl"), add=(p,t,l,f,pr)=>{ const b=el("button",null,t); b.type="button"; b.dataset.k=l; if(l!==t) b.setAttribute("aria-label",l); if(pr!=null) b.setAttribute("aria-pressed",pr); b.onclick=f; p.append(b); return b; };
+    const opts=el("div","topt"); (o.buttons?o.buttons(st):[]).forEach(b=>add(opts,b.t,b.t,()=>{ const a=st.focus||st.root?.id; b.f(); redrawAt(st,a); },b.on)); if(opts.childNodes.length) bar.append(opts);
+    add(ctl,"+","הגדלה",()=>zoomTo(st,st.z*1.25)); add(ctl,"−","הקטנה",()=>zoomTo(st,st.z/1.25)); add(ctl,"הכול במסך","הכול במסך",()=>fitTree(st)); add(ctl,st.full?"סגירת מסך מלא":"מסך מלא","מסך מלא",()=>setFull(st,!st.full),!!st.full); bar.append(ctl); if(had) [...bar.querySelectorAll("button")].find(b=>b.dataset.k===had)?.focus({preventScroll:true}); };
+  /* גרירה בעכבר; באצבע גוללים רגיל, ושתי אצבעות מגדילות */
+  let drag=null; tv.onpointerdown=e=>{ st.moved=false; if(e.pointerType==="mouse"&&e.button===0) drag=[e.clientX,e.clientY,tv.scrollLeft,tv.scrollTop]; };
+  tv.onpointermove=e=>{ if(!drag) return; if(!(e.buttons&1)){ drag=null; return; } const dx=e.clientX-drag[0], dy=e.clientY-drag[1]; if(Math.abs(dx)+Math.abs(dy)>6) st.moved=true; tv.scrollLeft=drag[2]-dx; tv.scrollTop=drag[3]-dy; }; tv.onpointerup=tv.onpointerleave=()=>{ drag=null; setTimeout(()=>st.moved=false,0); };
+  let pin=null; const span=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY); tv.addEventListener("touchstart",e=>{ if(e.touches.length===2) pin=[span(e.touches),st.z]; },{passive:true});
+  tv.addEventListener("touchmove",e=>{ if(!pin||e.touches.length!==2) return; e.preventDefault(); const r=tv.getBoundingClientRect(); zoomTo(st,pin[1]*span(e.touches)/pin[0],(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,(e.touches[0].clientY+e.touches[1].clientY)/2-r.top); },{passive:false}); tv.addEventListener("touchend",()=>pin=null);
+  tv.addEventListener("wheel",e=>{ if(!e.ctrlKey) return; e.preventDefault(); const r=tv.getBoundingClientRect(); zoomTo(st,st.z*(e.deltaY<0?1.12:.89),e.clientX-r.left,e.clientY-r.top); },{passive:false});
+  const start=()=>{ if(!box.isConnected||!tv.clientWidth) return false; const first=!st.z; if(first) st.z=1; drawTree(st); if(first) zoomTo(st,o.lin?Math.max(.6,Math.min(1,tv.clientWidth/st.W)):Math.max(phone.matches?.72:.85,Math.min(1,tv.clientWidth/st.W))); if(st.full) box.classList.add("full"); tv.scrollLeft=o.lin?0:ts.offsetWidth; centerOn(st,st.focus||(st.elders?ROOT_M:st.root.id)); if(!o.lin&&!st.elders) tv.scrollLeft=ts.offsetWidth; return true; };
+  if(typeof ResizeObserver!=="undefined"){ let ok=false, w=0; new ResizeObserver(()=>{ if(!ok) ok=start(); else if(tv.clientWidth&&tv.clientWidth!==w) zoomTo(st,st.z); w=tv.clientWidth; }).observe(tv); } else setTimeout(start,0);
+  return box; }
+
+/* עץ לכל משפחה, וכן עץ הדורות הקודמים */
+const openAll=st=>{ const all=[]; const w=p=>{ if(all.includes(p.id)) return; all.push(p.id); kidsOf(p).forEach(w); }; w(st.root); all.forEach(i=>st.open.add(i)); };
+function famTree(b){ if(b==="דורות קודמים") return makeTree("elders",{elders:true,side:true,open:[...pathOf(P[ROOT_M],-9),...pathOf(P[ROOT_F],-9)].map(p=>p.id).filter(i=>i!==ROOT_M&&i!==ROOT_F),label:"עץ הדורות הקודמים",buttons:()=>[]});
+  const root=b==="מייסדי המשפחה"?P[ROOT_M]:DATA.people.find(p=>p.branch===b&&p.parents.includes(ROOT_M)); if(!root) return null;
+  return makeTree("fam:"+b,{root,side:true,open:[root.id],label:"עץ "+famName(b),buttons:st=>[{t:"פתיחת כל הדורות",f:()=>openAll(st)},{t:"רק הילדים",f:()=>{ st.open.clear(); st.open.add(st.root.id); }}]}); }
+
+/* השושלת בכרטיס */
+function linTree(p){ const anc=p.g<0||p.id===ROOT_M||p.id===ROOT_F;
+  if(anc){ const t=pathOf(P[ROOT_M],-9).some(q=>members(q).some(m=>m.id===p.id))?ROOT_M:ROOT_F, path=p.g<0?pathOf(P[t],-9):pathOf(p,-9), i=p.g<0?path.findIndex(q=>members(q).some(m=>m.id===p.id)):0;
+    return makeTree("lin:"+p.id,{lin:true,side:false,sp:true,root:path[Math.max(0,i)],path:path.map(q=>q.id),focus:p.id,setup:()=>{},label:"השושלת של "+p.name,buttons:()=>[]}); }
+  const base=pathOf(p,p.g<=0?-9:1); if(base.length<2&&!members(p).some(m=>m.id!==p.id)&&!canUp(base[0])) return null;
+  const b=base[base.length-1], inLaw=b.id!==p.id, par=()=>{ const n=canUp(b); if(!n) return null; return n.parents.length?n:b.parents.map(i=>P[i]).find(q=>q&&q.parents.length)||n; };
+  const setup=st=>{ let path=base; const top=base[0]; if(st.up&&canUp(top)) path=[(top.parents.map(i=>P[i]).find(q=>q&&q.id===ROOT_M))||canUp(top),...base]; st.path=path.map(q=>q.id); st.root=path[0]; };
+  const st0=TREES["lin:"+p.id]; const o={lin:true,side:false,focus:p.id,setup,label:"השושלת של "+p.name};
+  o.buttons=st=>{ const out=[], flip=id=>st.open.has(id)?st.open.delete(id):st.open.add(id), top=base[0];
+    /* הורה של ראש המסלול */
+    const pr=par(), needUp=()=>{ if(pr&&!st.path.includes(pr.id)&&!base.some(q=>members(q).some(m=>m.id===pr.id))){ st.up=true; setup(st); } };
+    const parKey=()=>pr&&(st.path.find(id=>members(P[id]).some(m=>m.id===pr.id))||pr.id); if(canUp(top)) out.push({t:base.length>1?"ההורים של "+top.name.split(" ")[0]:"הורים",on:!!st.up,f:()=>{ st.up=!st.up; if(!st.up) st.open.delete(ROOT_M); setup(st); }});
+    const who=inLaw?" של "+b.name.split(" ")[0]:"", sib=pr?kidsOf(pr).length-1:0, k=kidsOf(b).length; if(sib>0) out.push({t:`אחים ואחיות${who} (${sib})`,on:st.open.has(parKey()),f:()=>{ needUp(); flip(parKey()); }});
+    if(k) out.push({t:`ילדים (${k})`,on:st.open.has(b.id),f:()=>flip(b.id)});
+    const gp=base.length>=3?base[base.length-3]:base.length===2&&canUp(top)?(P[ROOT_M]):null, aunts=gp?kidsOf(gp).filter(q=>q.id!==(base[base.length-2]||{}).id):[], cz=aunts.reduce((s,q)=>s+kidsOf(q).length,0), czOn=cz>0&&st.open.has(gp.id)&&aunts.some(q=>st.open.has(q.id));
+    if(cz&&b.g>=2) out.push({t:`בני דודים${who} (${cz})`,on:czOn,f:()=>{ if(base.length===2&&!czOn){ st.up=true; setup(st); } if(czOn){ st.open.delete(gp.id); aunts.forEach(q=>st.open.delete(q.id)); } else { st.open.add(gp.id); aunts.forEach(q=>st.open.add(q.id)); } }});
+    out.push({t:"בני ובנות זוג",on:!!st.sp,f:()=>{ st.sp=!st.sp; }}); return out; };
+  const tmp=st0||{}; setup(tmp); o.path=tmp.path; o.root=tmp.root; return makeTree("lin:"+p.id,o); }
+function nameOfCouple(p){ const q=p.parents.map(i=>P[i]).filter(Boolean); return q.length===2?couple(q[0].name,q[1].name):q.map(x=>x.name).join(" ו"); }
+const BRANCH_OF=p=>p.g<=0?(p.branch==="מייסדי המשפחה"?p.branch:"דורות קודמים"):p.branch;
+function goFamily(b){ for(const s of Object.values(TREES)) if(s.full&&s.box.isConnected) setFull(s,false); tryClose(); if($("dlg").open) return; $("search").value=""; goTab("people"); renderPeople(); const all=[...$("people").querySelectorAll("details.br")], d=all.find(x=>x.dataset.b===b); all.forEach(x=>x.open=x===d); if(d) for(const ms of [60,350]) setTimeout(()=>d.scrollIntoView({block:"start"}),ms); }
+
+/* ---------- כתובות ופרטי קשר: נשמרים בלשונית נפרדת, ולא יחד עם התאריכים הגלויים לכול ---------- */
+const CONTACTS_ON=false; let CON=null, conErr="";
+const CK={addr:"כתובת",phone:"טלפון",mail:"מייל"};
+function setCon(rows){ CON={}; for(const r of rows){ const [ts,by,id,kind,val]=r; (CON[id]||={})[kind]={v:String(val),by,ts}; } }
+async function loadCon(code){ const j=await fetch(API_URL,{method:"POST",body:JSON.stringify({contacts:{code}})}).then(r=>r.json()); if(!j.ok){ if(/code/.test(j.error||"")) LS.set("hessCode",""); throw new Error(/code/.test(j.error||"")?"הקוד אינו נכון.":/many/.test(j.error||"")?"היו יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.":"לא הצלחנו לטעון. נסו שוב."); } LS.set("hessCode",code); setCon(j.rows); }
+const conVal=(id,k)=>CON&&CON[id]&&CON[id][CK[k]]&&CON[id][CK[k]].v||"";
+/* הבית המשותף: של בני הזוג, ולמי שאינו נשוי של ההורים. מי שיש לו כתובת משלו, שלו קובעת */
+function homeOf(p){ const sp=p.spouses.map(i=>P[i]).filter(q=>q&&!q.dead); for(const q of [p,...sp]) if(conVal(q.id,"addr")) return {at:q,v:conVal(q.id,"addr"),how:q===p?"own":"spouse"};
+  if(!p.spouses.length) for(const i of p.parents) if(P[i]&&!P[i].dead){ const h=homeOf(P[i]); if(h) return {...h,how:"parents"}; } return null; }
+function conSec(p){ if(!CONTACTS_ON||p.dead) return null; const w=el("div","con"); w.append(el("h3",null,"כתובת ופרטי קשר"));
+  if(!CON){ const l=el("div","line"), i=el("input"), b=el("button","pen","הצגה"), er=el("div","err",conErr); i.placeholder="קוד המשפחה"; i.setAttribute("aria-label","קוד המשפחה"); i.autocomplete="off"; b.onclick=async()=>{ b.disabled=true; try{ await loadCon(i.value.trim()); conErr=""; openPerson(p,T.y,true); }catch(e){ er.textContent=e.message||"לא הצלחנו לטעון."; b.disabled=false; } }; i.onkeydown=e=>{ if(e.key==="Enter") b.click(); }; l.append(i,b); w.append(el("div","help","גלוי רק לבני המשפחה. כותבים את הקוד פעם אחת במכשיר."),l,er); }
+  else { const h=homeOf(p), ph=conVal(p.id,"phone"), ml=conVal(p.id,"mail"), row=(k,n)=>{ const d=el("div","cr"); d.append(el("b",null,k+": "),n); w.append(d); }, a=(t,u)=>{ const x=el("a",null,t); x.href=u; if(/^http/.test(u)){ x.target="_blank"; x.rel="noopener"; } return x; };
+    if(h){ const s=el("span"); s.append(a(h.v,"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(h.v)), h.how==="parents"?" (אצל ההורים)":""); row("כתובת",s); }
+    if(ph){ const n=ph.replace(/[^\d+]/g,""), s=el("span"); s.append(a(ph,"tel:"+n)," · ",a("וואטסאפ","https://wa.me/"+n.replace(/^\+/,"").replace(/^0/,"972"))); row("טלפון",s); } if(ml) row("מייל",a(ml,"mailto:"+ml));
+    const add=(t,k)=>{ const b=el("button","add",t); b.onclick=()=>openEdit(p,k); w.append(b); w.append(" "); }; if(!h) add("הוספת כתובת","con"); if(!ph) add("הוספת טלפון","con"); if(!ml) add("הוספת מייל","con"); }
+  if(!CON){ const b=el("button","add","הוספה או עדכון של כתובת וטלפון"); b.onclick=()=>openEdit(p,"con"); w.append(b); } return w; }
+/* בטופס העריכה. מחזיר פונקציה שנותנת את השורות לשמירה */
+function conForm(p,sec){ const f=sec("כתובת ופרטי קשר"), inp=(t,v,type,ph)=>{ const l=el("label"), i=el("input"); l.append(el("span","help",t),i); i.type=type; i.value=v; i.placeholder=ph; i.setAttribute("aria-label",t); f.append(l); return i; };
+  if(!CON) f.append(el("div","help","אפשר למלא גם בלי קוד. שדה ריק לא ישנה דבר."));
+  const h=CON&&homeOf(p), par=!p.spouses.length&&p.parents.map(i=>P[i]).find(q=>q&&!q.dead), home=par?(h&&h.how==="parents"?h.at:par):(h?h.at:p), own=CON?conVal(p.id,"addr"):"", first=par?(own?own:h?h.v:""):(h?h.v:""), ad=inp("כתובת מגורים (רחוב, מספר, יישוב)",first,"text","");
+  let mode=par?(own?"own":CON&&!h?"":h?"home":""):"home"; const kidsN=par?0:kidsOf(p).filter(c=>!c.dead&&!c.spouses.length).length, rs=[];
+  if(par){ const g=el("div","scope"); g.setAttribute("role","radiogroup"); const r=(v,t)=>{ const l=el("label"), i=el("input"); i.type="radio"; i.name="scope"; i.value=v; i.checked=mode===v; i.onchange=()=>{ mode=v; if(CON&&!adT){ ad.value=v==="own"?own:h&&h.how==="parents"?h.v:CON&&par?(homeOf(par)||{v:""}).v:""; } }; rs.push(i); l.append(i," "+t); g.append(l); }; r("home","הכתובת המשותפת עם ההורים: העדכון יחול על כל הבית"); r("own","כתובת נפרדת: רק של "+p.name.split(" ")[0]); f.append(g); }
+  else if(kidsN||p.spouses.length) f.append(el("div","help","הכתובת משותפת לבני הזוג"+(kidsN?" ולילדים שאינם נשואים. למי שגר במקום אחר אפשר לקבוע כתובת נפרדת בכרטיס שלו.":".")));
+  let adT=false; ad.oninput=()=>adT=true; const ph=inp("טלפון",conVal(p.id,"phone"),"tel",""), ml=inp("מייל",conVal(p.id,"mail"),"email",""); ph.dir=ml.dir="ltr";
+  f._open=()=>setTimeout(()=>{ f.scrollIntoView({block:"start"}); ad.focus({preventScroll:true}); },30);
+  return [f,()=>{ const out=[], v=ad.value.trim().replace(/\s+/g," "), push=(q,k,val)=>out.push([q.id,q.name,CK[k],val]);
+    if(CON||v){ if(par){ if(v!==first||adT||(mode==="home"&&own)){ if(v&&!mode) throw new Error("האם זו הכתובת המשותפת עם ההורים, או כתובת נפרדת? בחרו אחת מהשתיים."); if(mode==="own"&&v!==own) push(p,"addr",v); if(mode==="home"){ const cur=CON?(homeOf(par)||{v:""}).v:""; if(v&&v!==cur) push(home===p?par:home,"addr",v); if(CON&&own) push(p,"addr",""); if(!CON&&v) push(p,"addr",""); } } }
+      else if(v!==first){ push(home,"addr",v); } }
+    const t=ph.value.trim(), m=ml.value.trim(); if(t&&!/^[\d+\-() ]{7,20}$/.test(t)) throw new Error("מספר הטלפון נראה לא תקין."); if(m&&!/^\S+@\S+\.\S+$/.test(m)) throw new Error("כתובת המייל נראית לא תקינה.");
+    if((CON||t)&&t!==conVal(p.id,"phone")) push(p,"phone",t); if((CON||m)&&m!==conVal(p.id,"mail")) push(p,"mail",m); return out; }]; }
+async function saveCon(by,rows){ const j=await fetch(API_URL,{method:"POST",body:JSON.stringify({contact:{by,rows}})}).then(r=>r.json()); if(!j.ok) throw new Error("server"); if(CON) for(const r of rows) (CON[r[0]]||={})[r[2]]={v:r[3],by}; if(j.subs) SUBS=j.subs; }
+
 /* ---------- אנשים ---------- */
 function personRow(p){ const r=el("div","ev"), x=el("div","b"), n=el("span","nm"), l=el("span","r"), e=birthOf(p), full=e&&e.y&&e.sure; n.append(nameBtn(p,p.name+(p.dead?" ז״ל":""))); l.append(lineageEl(p)); x.append(n,el("span","k",e?`${gem(e.d)} ב${e.y?mName(e.y,e.m):MN[e.m]}${e.y?" "+gem(e.y%1000):" · השנה חסרה"}${e.sure?"":" · לאימות"}`:"תאריך לידה חסר"),l);
   const k=el("button","pen"); k.append(icon("pen"),full?"עריכה":"השלמה"); k.setAttribute("aria-label",(full?"עריכת ":"השלמת פרטים של ")+p.name); k.onclick=()=>openEdit(p,full?"":"לידה:"); r.append(avatar(p,p.dead?"mem":""),x,k); return r; }
-function branches(box,filter,openAll,title){ const was=new Set([...box.querySelectorAll("details[open]")].map(d=>d.dataset.b)); box.replaceChildren(); let n=0;
+function branches(box,filter,openAll,title,tree){ const was=new Set([...box.querySelectorAll("details[open]")].map(d=>d.dataset.b)); box.replaceChildren(); let n=0;
   for(const b of BR){ const list=DATA.people.filter(p=>p.branch===b&&filter(p)); if(!list.length) continue; n+=list.length; const d=el("details","br"), s=el("summary"); d.dataset.b=b; s.append(el("span",null,famName(b)),el("small",null,title(list.length,b))); const i=el("div","in"); d.append(s,i);
-    const fillIn=()=>{ if(d.open&&!i.childNodes.length) list.forEach(p=>i.append(personRow(p))); }; d.addEventListener("toggle",fillIn); d.open=openAll||was.has(b); fillIn(); box.append(d); } return n; }
-function renderPeople(){ const q=$("search").value.trim(), n=branches($("people"),p=>!q||p.name.includes(q)||p.nee.includes(q),!!q,k=>k===1?"אדם אחד":k+" אנשים"); if(!n) $("people").append(el("p","lead","לא נמצא שם כזה. אפשר לנסות שם פרטי בלבד."));
+    const fillIn=()=>{ if(d.open&&!i.childNodes.length) { if(tree&&!openAll){ const t=famTree(b); if(t) i.append(t); } list.forEach(p=>i.append(personRow(p))); } }; d.addEventListener("toggle",fillIn); d.open=openAll||was.has(b); fillIn(); box.append(d); } return n; }
+function renderPeople(){ const q=$("search").value.trim(), n=branches($("people"),p=>!q||p.name.includes(q)||p.nee.includes(q),!!q,k=>(k===1?"אדם אחד":k+" אנשים")+" · עץ ופרטים",true); if(!n) $("people").append(el("p","lead","לא נמצא שם כזה. אפשר לנסות שם פרטי בלבד."));
   const f=$("founders"); f.replaceChildren(); f.hidden=!!q; if(!q) for(const p of DATA.people.filter(p=>p.branch==="מייסדי המשפחה")){ const b=el("button","founder"), s=el("span"); s.append(el("b",null,p.name+" ז״ל"),"לכרטיס ולסיפורים"); b.append(s); b.onclick=()=>openPerson(p); if(p.photo) loadPhoto(p.photo).then(src=>{ if(src){ const im=el("img"); im.alt="תמונה של "+p.name; im.src=src; b.prepend(im); } }); f.append(b); } }
 function renderMissing(){ const n=branches($("missing"),p=>!(birthOf(p)&&birthOf(p).y),false,(k,b)=>`חסרים ${k} מתוך ${DATA.people.filter(p=>p.branch===b).length}`); $("missSum").textContent=`ל-${n} אנשים חסר תאריך לידה מלא. פותחים משפחה ולוחצים השלמה.`; $("missShort").textContent=`ל-${n} אנשים חסר תאריך לידה מלא. אולי אתם יודעים?`; }
 $("search").oninput=renderPeople;
-const renderAll=()=>{ render(); renderPeople(); renderMissing(); renderLog(); };
+const renderAll=()=>{ indexKids(); render(); renderPeople(); renderMissing(); renderLog(); };
 
 /* ---------- אתחול ---------- */
 const sel=$("branchSel"); const fillBranches=()=>{ const v=sel.value; sel.replaceChildren(new Option("כל המשפחות","")); BR.forEach(b=>sel.append(new Option(famName(b),b))); sel.value=v; }; fillBranches();
@@ -640,6 +796,11 @@ renderAll();
 /* קישור ישיר לכרטיס: ?p=HES-0138 */
 const qs0=new URLSearchParams(location.search), direct=qs0.get("p"), goDirect=()=>{ if(!direct||!P[direct]) return; qs0.get("edit")?openEdit(P[direct]):openPerson(P[direct]); }; goDirect();
 
+/* קשר משפחתי שעודכן: הורים, זוגיות, או הסרת כפילות (שורה "הוסר" בגיליון) */
+function applyLink(id,kind,text,rel){ const p=P[id], q=P[rel]; if(kind==="הוסר"){ if(!p||Object.values(P).some(c=>c.parents.includes(id))) return; for(const s of p.spouses) if(P[s]) P[s].spouses=P[s].spouses.filter(x=>x!==id); delete P[id]; return; }
+  if(!p||!q||p===q) return; if(text==="בן זוג"){ if(p.parents.includes(rel)||q.parents.includes(id)) return; if(!p.spouses.includes(rel)) p.spouses.push(rel); if(!q.spouses.includes(id)) q.spouses.push(id); if(p.branch==="נוספו ע״י המשפחה"||(!p.parents.length&&q.parents.length)){ p.branch=q.branch; p.g=q.g; if(!p.parents.length) p.rel="בן/בת זוג"; } return; }
+  if(text!=="הורים") return; const up=(x,s)=>x===id||P[x]&&!s.has(x)&&(s.add(x),P[x].parents.some(y=>up(y,s))); const par=[rel,...q.spouses.filter(x=>P[x]).slice(0,1)]; if(par.some(x=>up(x,new Set()))) return; p.parents=par;
+  const down=(x,g,b,s)=>{ if(s.has(x)) return; s.add(x); P[x].g=g; P[x].branch=b; for(const y of P[x].spouses) if(P[y]&&!P[y].parents.length){ P[y].g=g; P[y].branch=b; } for(const c of Object.values(P)) if(c.parents.includes(x)) down(c.id,g+1,b,s); }; down(id,q.g+1,q.branch==="מייסדי המשפחה"?p.branch:q.branch,new Set()); }
 /* ---------- השלמות שהמשפחה מילאה נכנסות ללוח מיד (נקראות מהגיליון בכל טעינה) ---------- */
 function applySubs(subs){ let n=0;
   for(const r of subs){ const [ts,by,id,name,kind,d,m,y,,,,text,rel,rowId]=r; const cert=/^\[בספק\]/.test(String(text||""))?"בספק":"ודאי", note="מולא ע״י "+by;
@@ -653,6 +814,7 @@ function applySubs(subs){ let n=0;
       if(d&&m) DATA.events.push({kind:"לידה",ids:[nid],d:+d,m:+m,y:+y||0,cert,alt:"",note});
     } else if(kind==="מין"){ if(P[id]){ P[id].sex=text==="בן"?"m":text==="בת"?"f":""; n++; }
     } else if(kind==="תמונה"){ if(P[id]&&text){ P[id].photo=String(text); n++; }
+    } else if(kind==="קשר"||kind==="הוסר"){ const had=!!P[id]; applyLink(id,kind,text,rel); if(had&&!P[id]){ DATA.people=DATA.people.filter(x=>x.id!==id); DATA.events=DATA.events.filter(e=>!e.ids.includes(id)); } n++;
     } else if(kind==="שינוי שם"){ if(P[id]&&String(name).trim()){ P[id].name=String(name).trim(); n++; }
     } else if(["לידה","נישואין","פטירה"].includes(kind)){ if(!P[id]||!d||!m) continue; const ids=kind==="נישואין"?[id,String(rel)].filter(x=>P[x]):[id];
       DATA.events=DATA.events.filter(e=>!(e.kind===kind&&ids.every(x=>e.ids.includes(x))));
