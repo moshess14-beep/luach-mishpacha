@@ -77,7 +77,7 @@ input:not([type=checkbox]),select,.btn{min-height:44px;border-radius:8px}.btn.re
 .unit{border:1px solid var(--rule-soft);border-radius:12px;background:#fffefd}.unit>h3{font-weight:600;font-size:1.08rem}
 .prow .nm{font-weight:600;overflow-wrap:anywhere}.tag{border-radius:5px;padding:2px 8px}.tag.miss{color:#6d2641}
 .editor{background:var(--mark);border:0;border-radius:10px}.editor .who4{font-weight:600;font-size:1.05rem}.editor .help{color:#544b56;font-size:.9rem}
-.err{font-size:1rem}#toast{font-weight:600}
+.prow a.nm{color:inherit;text-decoration-color:#c9a7b3;text-underline-offset:3px}.err{font-size:1rem}#toast{font-weight:600}
 </style>
 </head>
 <body>
@@ -172,7 +172,7 @@ function rebuild(){
       if(d&&m) EV.push({kind:"לידה",ids:[nid],d:+d,m:+m,y:+y||0,cert,by:info});
     } else if(kind==="לידה"||kind==="נישואין"||kind==="פטירה"){ if(!P[id]||!d||!m) continue;
       const ids=kind==="נישואין"?[id,String(rel)].filter(x=>P[x]):[id];
-      EV=EV.filter(e=>!(e.kind===kind&&e.ids[0]===ids[0]&&(kind!=="נישואין"||e.ids[1]===ids[1])));
+      EV=EV.filter(e=>!(e.kind===kind&&ids.every(x=>e.ids.includes(x))));
       EV.push({kind,ids,d:+d,m:+m,y:+y||0,cert,by:info}); }
   }
 }
@@ -186,7 +186,7 @@ function toast(t){const x=$("toast");x.textContent=t;x.classList.add("on");setTi
 /* ---------- בחירת שם ---------- */
 function showResults(){ const q=$("q").value.trim(), ul=$("results"); ul.replaceChildren(); if(q.length<1) return;
   Object.values(P).filter(p=>p.name.includes(q)).sort((a,b)=>(b.name.startsWith(q)-a.name.startsWith(q))||a.name.localeCompare(b.name,"he")).slice(0,40).forEach(p=>{ const li=el("li"), b=el("button");
-    b.append(document.createTextNode(p.name+" "), el("small",null,"· "+p.branch+(p.parents.length?" · ילד/ה של "+p.parents.map(x=>P[x]?.name.split(" ").slice(0,/^סב/.test(P[x]?.name)?2:1).join(" ")).join(" ו"):"")));
+    b.append(document.createTextNode(p.name+" "), el("small",null,"· "+(({"מייסדי המשפחה": "סבא ישראל וסבתא אסתר", "דורות קודמים": "הדורות הקודמים", "משה וריקה הס": "משפחת הס (משה וריקה)", "מודי (מרדכי) ובת שבע הס": "משפחת הס (מודי ובת שבע)", "יאיר ולאה הס": "משפחת הס (יאיר ולאה)", "דיצה וירון איתן": "משפחת איתן (דיצה וירון)", "מוריה ויצחק בראון": "משפחת בראון (מוריה ויצחק)", "הודיה ורפאל עטיאס": "משפחת עטיאס (הודיה ורפאל)", "מיכל ונתנאל לוי": "משפחת לוי (מיכל ונתנאל)"})[p.branch]||p.branch)+(p.parents.length?" · ילד/ה של "+p.parents.map(x=>P[x]?.name.split(" ").slice(0,/^סב/.test(P[x]?.name)?2:1).join(" ")).join(" ו"):"")));
     b.onclick=()=>choose(p.id); li.append(b); ul.append(li); });
   if(askWho&&q.length>=2){ const li=el("li"), b=el("button",null,`אני לא ברשימה. להמשיך בשם "${q}"`); b.onclick=()=>{ setWho(q,""); const g=pending; pending=null; g?open(g):ask(false); }; li.append(b); ul.append(li); } }
 /* שדה אחד: בפעם הראשונה שואלים "מי אתם", אחר כך רק על מי ממלאים */
@@ -250,7 +250,7 @@ function row(p,kind,st,partner,wide){
   const e=evOf(kind,p.id,partner?.id), r=el("div","prow"); st.total++;
   if(wide){ const who=p.parents.length?"ילד/ה של "+p.parents.map(x=>P[x]?.name).filter(Boolean).join(" ו"):p.spouses.length&&P[p.spouses[0]]?"בן/בת זוג של "+P[p.spouses[0]].name:""; r.dataset.who=who; }
   const title=kind==="נישואין"?"יום הנישואין · "+couple(p.name,partner.name):kind==="פטירה"?p.name+" ז״ל · פטירה":p.name;
-  r.append(el("span","nm",title));
+  if(kind==="לידה"){ const a=el("a","nm",title); a.href="../?p="+encodeURIComponent(p.id); r.append(a); } else r.append(el("span","nm",title));
   if(kind==="לידה"){ const eb=el("button","btn small ren","שינוי שם"); eb.title="שינוי שם"; eb.setAttribute("aria-label","שינוי שם של "+p.name); eb.onclick=()=>{editing={mode:"name",pid:p.id};render()}; r.append(eb);
     if(PHOTOS_ON){ const pb=el("button","btn small ren",p.photo?"החלפת תמונה":"תמונה"); pb.title="הוספת תמונה"; pb.setAttribute("aria-label","הוספת תמונה של "+p.name); pb.onclick=()=>pickPhoto(p); r.append(pb); }
     if(p.photo){ const im=el("img","thumb"); setPhoto(im,p.photo); im.alt=""; im.referrerPolicy="no-referrer"; r.prepend(im); } } if(kind==="לידה"&&p.added) r.append(el("span","tag new","חדש"+fmtBy(p.added)));
