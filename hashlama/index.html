@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>השלמת פרטים · לוח משפחת הס, נכדי סבא ישראל וסבתא אסתר הס ז״ל</title>
+<meta property="og:title" content="השלמת פרטים · לוח השנה של משפחת הס">
+<meta property="og:description" content="נכדי סבא ישראל וסבתא אסתר הס ז״ל">
+<meta property="og:image" content="https://moshess14-beep.github.io/luach-mishpacha/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:type" content="website">
+<link rel="icon" href="https://moshess14-beep.github.io/luach-mishpacha/icon.png">
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -162,7 +170,7 @@ const parOf=b=>{ const c=Object.values(P).find(c=>c.parents.includes(b.id)&&c.pa
 function addParent(np,child){ const old=[...child.parents], o=old.find(x=>P[x]); for(const c of Object.values(P)) if(c===child||(old.length&&c.parents.length===old.length&&old.every(x=>c.parents.includes(x)))) c.parents.push(np.id); if(o){ np.spouses.push(o); if(!P[o].spouses.includes(np.id)) P[o].spouses.push(np.id); } }
 /* קשר משפחתי שעודכן: הורים, זוגיות, או הסרת כפילות (שורה "הוסר" בגיליון) */
 function applyLink(id,kind,text,rel){ const p=P[id], q=P[rel]; if(kind==="הוסר"){ if(!p||Object.values(P).some(c=>c.parents.includes(id))) return; for(const s of p.spouses) if(P[s]) P[s].spouses=P[s].spouses.filter(x=>x!==id); delete P[id]; return; }
-  if(!p||!q) return; text=String(text); if(text==="אושר"){ p.relCheck=false; return; } if(p===q) return; if(text.startsWith("לאימות: ")){ p.loose={to:rel,word:text.slice(8)}; return; } const chk=text.endsWith("?"); text=text.replace(/[?]$/,""); const was=p.loose; delete p.loose; p.relCheck=chk;
+  if(!p||!q) return; text=String(text); if(text==="אושר"){ p.relCheck=false; return; } if(p===q) return; if(text==="ניתוק בן זוג"){ p.spouses=p.spouses.filter(x=>x!==rel); q.spouses=q.spouses.filter(x=>x!==id); return; } if(text.startsWith("לאימות: ")){ p.loose={to:rel,word:text.slice(8)}; return; } const chk=text.endsWith("?"); text=text.replace(/[?]$/,""); const was=p.loose; delete p.loose; p.relCheck=chk;
   if(text==="הורה"){ if(q.parents.includes(id)||q.parents.length>1||q.g>0) return; p.ext=true; p.g=q.g-1; p.branch="דורות קודמים"; addParent(p,q); return; } if(text==="בן זוג"){ if(p.parents.includes(rel)||q.parents.includes(id)) return; if(!p.spouses.includes(rel)) p.spouses.push(rel); if(!q.spouses.includes(id)) q.spouses.push(id); if(was||p.branch==="נוספו ע״י המשפחה"||(!p.parents.length&&q.parents.length)){ p.branch=elderBase(q)?"דורות קודמים":q.branch; p.g=q.g; p.ext=elderBase(q); if(!p.parents.length) p.rel="בן/בת זוג"; } return; }
   if(text!=="הורים") return; const up=(x,s)=>x===id||P[x]&&!s.has(x)&&(s.add(x),P[x].parents.some(y=>up(y,s))); const par=[rel,...q.spouses.filter(x=>P[x]).slice(0,1)]; if(par.some(x=>up(x,new Set()))) return; const eb=elderBase(q); p.parents=par;
   const down=(x,g,b,s)=>{ if(s.has(x)) return; s.add(x); P[x].g=eb?Math.min(0,g):g; P[x].ext=eb; P[x].branch=b; for(const y of P[x].spouses) if(P[y]&&!P[y].parents.length){ P[y].g=eb?Math.min(0,g):g; P[y].ext=eb; P[y].branch=b; } for(const c of Object.values(P)) if(c.parents.includes(x)) down(c.id,g+1,b,s); }; down(id,q.g+1,eb?"דורות קודמים":q.branch==="מייסדי המשפחה"?p.branch:q.branch,new Set()); }
