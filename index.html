@@ -317,7 +317,7 @@ h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--soft);line-he
  .top .fill{order:3;flex:1 1 100%;justify-content:center;min-height:48px;font-size:1rem}.top .fill .ic{display:inline-block!important}
  .wd:has(.no){padding:4px 10px}.wd:has(.no) .h b{font-size:.92rem;font-weight:500}.wd .no{font-size:0}.tctl .zm{display:none}.cols{margin-top:10px}}
 .notes{border-top:1px solid var(--line);margin-top:12px}.note1{background:#fff8ec;border-radius:10px;padding:9px 12px;margin:6px 0}.note1 p{margin:0;white-space:pre-line}.note1 small{color:var(--soft)}
-.inst{margin:26px 0 4px;text-align:center}.inst button{background:none;border:0;color:var(--soft);text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:.92rem;padding:8px}
+.inst{margin:22px 0 8px;text-align:center;border-top:1px solid var(--line);padding-top:22px}.inst button{background:#fff;border:1.5px solid var(--berry);color:var(--berry);border-radius:10px;font:inherit;font-weight:600;font-size:1rem;min-height:48px;padding:8px 18px;display:inline-flex;gap:8px;align-items:center}.inst button:hover{background:var(--blush)}.inst svg{width:1.2em;height:1.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body>
@@ -359,12 +359,11 @@ h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--soft);line-he
       <div id="day" class="day" hidden></div>
     </div>
     <aside class="soon">
-      <h2 class="ttl">אירועים קרובים במשפחה</h2>
+      <h2 class="ttl">השבוע במשפחה</h2>
       <div id="soon"></div>
     </aside>
   </div>
-  <section class="low"><h2 class="ttl">מה חסר?</h2><p class="lead" id="missShort"></p><button class="pen full" id="missAll">לרשימה ולהשלמה</button></section>
-  <div class="inst" id="instBox" hidden><button id="instBtn">התקנת האפליקציה בטלפון או במחשב</button></div>
+  <div class="inst" id="instBox" hidden><button id="instBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7m-3-3l3 3 3-3M10 18.5h4"/></svg>התקנת האפליקציה בטלפון או במחשב</button></div>
 </section>
 <section id="tab-people" class="wrap page" hidden>
   <input id="search" class="find" type="search" placeholder="חיפוש אדם לפי שם" aria-label="חיפוש אדם לפי שם">
@@ -948,15 +947,14 @@ function branches(box,filter,openAll,title,tree){ const was=new Set([...box.quer
     const fillIn=()=>{ if(d.open&&!i.childNodes.length) { if(tree&&!openAll){ const t=famTree(b); if(t) i.append(t); const nr=list.filter(needsRel); if(nr.length) i.append(relList(nr)); } list.forEach(p=>i.append(personRow(p))); } }; d.addEventListener("toggle",fillIn); d.open=openAll||was.has(b); fillIn(); box.append(d); } return n; }
 function renderPeople(){ const q=$("search").value.trim(), n=branches($("people"),p=>!q||p.name.includes(q)||p.nee.includes(q),!!q,k=>(k===1?"אדם אחד":k+" אנשים")+" · עץ ופרטים",true); if(!n) $("people").append(el("p","lead","לא נמצא שם כזה. אפשר לנסות שם פרטי בלבד."));
   if(false) for(const p of DATA.people.filter(p=>p.branch==="מייסדי המשפחה")){ const b=el("button","founder"), s=el("span"); s.append(el("b",null,p.name+" ז״ל"),"לכרטיס ולסיפורים"); b.append(s); b.onclick=()=>openPerson(p); if(p.photo) loadPhoto(p.photo).then(src=>{ if(src){ const im=el("img"); im.alt="תמונה של "+p.name; im.src=src; b.prepend(im); } }); f.append(b); } }
-function renderMissing(){ const nr=DATA.people.filter(needsRel), rb=$("missRel"); rb.replaceChildren(); if(nr.length) rb.append(relList(nr)); const n=branches($("missing"),p=>!p.far&&!(birthOf(p)&&birthOf(p).y),false,(k,b)=>`חסרים ${k} מתוך ${DATA.people.filter(p=>p.branch===b).length}`); $("missSum").textContent=`ל-${n} אנשים חסר תאריך לידה מלא. פותחים משפחה ולוחצים השלמה.`; $("missShort").textContent=`ל-${n} אנשים חסר תאריך לידה מלא. אולי אתם יודעים?`; }
+function renderMissing(){ const nr=DATA.people.filter(needsRel), rb=$("missRel"); rb.replaceChildren(); if(nr.length) rb.append(relList(nr)); const n=branches($("missing"),p=>!p.far&&!(birthOf(p)&&birthOf(p).y),false,(k,b)=>`חסרים ${k} מתוך ${DATA.people.filter(p=>p.branch===b).length}`); $("missSum").textContent=`ל-${n} אנשים חסר תאריך לידה מלא. פותחים משפחה ולוחצים השלמה.`; }
 $("search").oninput=renderPeople;
 const renderAll=()=>{ indexKids(); render(); renderPeople(); renderMissing(); renderLog(); };
 
 /* ---------- אתחול ---------- */
 const fillBranches=()=>{}; $("phIs").onclick=()=>openPerson(P[ROOT_M]); $("phEs").onclick=()=>openPerson(P[ROOT_F]);
 
-const goTab=t=>document.querySelector(`.nav button[data-tab=${t}]`).click(); $("missAll").onclick=()=>goTab("missing");
-document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{ document.querySelectorAll(".nav button").forEach(x=>x===b?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current")); for(const t of["cal","people","missing","log"]) $("tab-"+t).hidden=t!==b.dataset.tab; scrollTo(0,0); });
+const goTab=t=>document.querySelector(`.nav button[data-tab=${t}]`).click();document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>{ document.querySelectorAll(".nav button").forEach(x=>x===b?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current")); for(const t of["cal","people","missing","log"]) $("tab-"+t).hidden=t!==b.dataset.tab; scrollTo(0,0); });
 renderAll();
 /* קישור ישיר לכרטיס: ?p=HES-0138 */
 const qs0=new URLSearchParams(location.search), direct=qs0.get("p"), goDirect=()=>{ if(!direct||!P[direct]) return; qs0.get("edit")?openEdit(P[direct]):openPerson(P[direct]); }; goDirect();
@@ -999,7 +997,7 @@ function applySubs(subs){ let n=0;
 initCon();
 let first=true, busy=false;
 /* טעינה, ואחר כך בדיקה כל דקה ובכל חזרה לאפליקציה: מה שאחרים שמרו מופיע לבד */
-function pull(){ if(!API_URL||busy) return; busy=true; fetch(API_URL+"?api=subs",{cache:"no-store"}).then(r=>r.json()).then(j=>{ busy=false; if(!j.ok) return; const L=j.subs, same=L.length===SUBS.length&&(!L.length||L[L.length-1][0]===SUBS[SUBS.length-1][0]); if(same&&!first) return; SUBS=L; const y=scrollY, cardY=$("dlgBody").scrollTop; refresh(); scrollTo(0,y); if(editing){ first=false; return; } if($("dlg").open){ const p=P[$("dlg").dataset.id]; if(p&&p.id){ openPerson(p,T.y,true); $("dlgBody").scrollTop=cardY; } } else if(first&&direct) goDirect(); first=false; }).catch(()=>{ busy=false; if(first) $("missShort").textContent="העדכונים לא נטענו. אפשר לרענן את הדף."; }); }
+function pull(){ if(!API_URL||busy) return; busy=true; fetch(API_URL+"?api=subs",{cache:"no-store"}).then(r=>r.json()).then(j=>{ busy=false; if(!j.ok) return; const L=j.subs, same=L.length===SUBS.length&&(!L.length||L[L.length-1][0]===SUBS[SUBS.length-1][0]); if(same&&!first) return; SUBS=L; const y=scrollY, cardY=$("dlgBody").scrollTop; refresh(); scrollTo(0,y); if(editing){ first=false; return; } if($("dlg").open){ const p=P[$("dlg").dataset.id]; if(p&&p.id){ openPerson(p,T.y,true); $("dlgBody").scrollTop=cardY; } } else if(first&&direct) goDirect(); first=false; }).catch(()=>{ busy=false; if(first) $("soon").prepend(el("div","err","העדכונים לא נטענו. אפשר לרענן את הדף.")); }); }
 pull(); setInterval(()=>{ if(document.visibilityState==="visible") pull(); },60000); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(); }); addEventListener("focus",pull);
 /* אפליקציה: התקנה בלי הודעות קופצות; גרסה חדשה נטענת לבד */
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
