@@ -20,6 +20,10 @@
 <meta property="og:locale" content="he_IL">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://moshess14-beep.github.io/luach-mishpacha/icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="משפחת הס">
 <link rel="apple-touch-icon" href="https://moshess14-beep.github.io/luach-mishpacha/icon.png">
 <meta name="theme-color" content="#8a3454">
 
@@ -297,6 +301,8 @@ h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--soft);line-he
 @media (max-width:820px){.top .wrap{flex-wrap:wrap!important;row-gap:10px}.brand{font-size:1.12rem;flex:1 1 100%}.brand small{font-size:.74rem}.duo button{width:44px;height:44px}
  .top .fill{order:3;flex:1 1 100%;justify-content:center;min-height:48px;font-size:1rem}.top .fill .ic{display:inline-block!important}
  .wd:has(.no){padding:4px 10px}.wd:has(.no) .h b{font-size:.92rem;font-weight:500}.wd .no{font-size:0}.tctl .zm{display:none}.cols{margin-top:10px}}
+.notes{border-top:1px solid var(--line);margin-top:12px}.note1{background:#fff8ec;border-radius:10px;padding:9px 12px;margin:6px 0}.note1 p{margin:0;white-space:pre-line}.note1 small{color:var(--soft)}
+.inst{margin:26px 0 4px;text-align:center}.inst button{background:none;border:0;color:var(--soft);text-decoration:underline;text-underline-offset:3px;font:inherit;font-size:.92rem;padding:8px}
 </style>
 </head>
 <body>
@@ -341,6 +347,7 @@ h1 small{display:block;font-size:.8rem;font-weight:400;color:var(--soft);line-he
     </aside>
   </div>
   <section class="low"><h2 class="ttl">מה חסר?</h2><p class="lead" id="missShort"></p><button class="pen full" id="missAll">לרשימה ולהשלמה</button></section>
+  <div class="inst" id="instBox" hidden><button id="instBtn">התקנת האפליקציה בטלפון או במחשב</button></div>
 </section>
 <section id="tab-people" class="wrap page" hidden>
   <input id="search" class="find" type="search" placeholder="חיפוש אדם לפי שם" aria-label="חיפוש אדם לפי שם">
@@ -545,7 +552,7 @@ function openPerson(p,Y=T.y,back=false){
   row("הורים",p.parents.map(i=>P[i])); row(p.spouses.length>1?"בני זוג":sexOf(p)==="f"?"בן זוג":sexOf(p)==="m"?"בת זוג":"בן או בת זוג",p.spouses.map(i=>P[i])); row("ילדים",DATA.people.filter(c=>c.parents.includes(p.id)),true);
   if(p.g>=1||p.ext) dl.append(el("dt",null,"משפחה"),el("dd",null,famName(p.branch))); if(p.notes) dl.append(el("dt",null,"הערות"),el("dd",null,p.notes)); ci.append(dl);
   if(false){ const quick=(t,k)=>{ const a=el("button","add",t); a.onclick=()=>openEdit(p,k); const d=el("div"); d.append(a); ci.append(d); }; const can=canAdd(p); if(can.kid) quick("הוספת ילד או ילדה","child"); if(can.sp) quick("הוספת בן או בת זוג","spouse"); if(can.sib) quick("הוספת אח או אחות","sib"); if(can.par) quick("הוספת אב או אם","par"); if(!p.photo) quick("הוספת תמונה","photo"); quick("הוספת סיפור או זיכרון","story"); }
-  if(cs) ci.append(cs); if(PH0[p.id]&&p.photo===PH0[p.id].src) ci.append(el("div","last","התמונה: "+PH0[p.id].credit)); const le=lastEdit(p.id); if(le) ci.append(el("div","last",le));
+  if(cs) ci.append(cs); if(PH0[p.id]&&p.photo===PH0[p.id].src) ci.append(el("div","last","התמונה: "+PH0[p.id].credit)); const NT=SUBS.filter(r=>r[4]==="תיקון"&&r[2]===p.id&&String(r[11]||"").trim()); if(NT.length){ const w=el("div","notes"); w.append(el("h3","lh","הערות מהמשפחה")); for(const r of NT.slice().reverse()){ const d=el("div","note1"); d.append(el("p",null,String(r[11]).replace(/^'(?=[=+\-@])/,"")),el("small",null,`${r[1]}, ${fmtWhen(r[0])}`)); w.append(d); } ci.append(w); } const le=lastEdit(p.id); if(le) ci.append(el("div","last",le));
   const mine=SUBST[p.id]||[], only=top&&top===I0&&!mine.length&&!(STORIES[p.id].stories||[]).length&&!STORIES[p.id].bio, s0=STORIES[p.id], s=s0||mine.length?{...s0,stories:[...(s0&&s0.stories||[]),...mine]}:null; if(s){ const ab=el("div",only?"":"about"); if(s.intro&&s.intro!==top) ab.append(el("p",null,p.dead?s.intro.replace(/^(.{3,60}?)(?=,| היה | הייתה | נולד)/,(m,x)=>/ז.ל/.test(x)?x:x+" ז״ל"):s.intro)); if(s.stories&&s.stories.length){ ab.append(el("h3",null,"סיפורים")); for(const st of s.stories){ const d=el("details"); d.append(el("summary",null,st.title),el("p",null,st.text)); if(st.source) d.append(el("div","src",st.source)); ab.append(d); } } if(s.bio) ab.append(el("h3",null,"קורות חיים"),el("p",null,s.bio)); ci.append(ab); }
   const ft=el("div","foot"), pen=el("button","pen full"); pen.append(icon("pen"),"עריכה והשלמת פרטים"); pen.onclick=()=>openEdit(p); ft.append(pen); b.append(ft);
   if(!$("dlg").open) $("dlg").showModal(); b.scrollTop=0;
@@ -610,7 +617,7 @@ function dateFields(ed,pre){
 /* אילו קרובים אפשר להוסיף לאדם הזה */
 const canAdd=p=>{ const fr=isFounder(p); return {kid:!fr,sp:!fr&&!p.spouses.length&&(p.g>=1||members(p).length<2),sib:p.parents.some(i=>P[i])&&!p.parents.includes(ROOT_M),par:p.g<=0&&ANC.has(p.id)&&p.parents.length<2}; };
 async function post(body){ if(API_URL){ const j=await fetch(API_URL,{method:"POST",body:JSON.stringify(body)}).then(r=>r.json()); if(!j.ok) throw new Error(j.error||"server"); return j.subs; } throw new Error("no server"); }
-function openEdit(p,key){
+function openEdit(p,key){ const base0=SUBS.length;
   editing=true; $("dlg").dataset.id=p.id; const b=$("dlgBody"), ci=el("div","ci"), get=[]; b.replaceChildren(bar(()=>openPerson(p,T.y,true),"חזרה בלי לשמור"),ci); ci.append(el("h2",null,"עריכה: "+dn(p)),el("div","where","משנים רק מה שרוצים, ובסוף לוחצים שמירה."));
   const sec=(t)=>{ const f=el("div","f"); f.append(el("b",null,t)); ci.append(f); return f; };
   const rid=()=>"NEW-"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -652,10 +659,12 @@ function openEdit(p,key){
     const fh=ms("הערות שמופיעות בכרטיס"), th=el("textarea"); th.rows=2; th.value=p.notes||""; th.setAttribute("aria-label","הערות בכרטיס"); fh.append(th); get.push(()=>th.value.trim()!==(p.notes||"").trim()?[mk(p.id,p.name,"הערה",blank,th.value.trim())]:[]);
     const fz=ms("ז״ל"), zl=el("label"), zc=el("input"); zc.type="checkbox"; zc.checked=!!p.dead; zl.append(zc," נפטר או נפטרה"); fz.append(zl); get.push(()=>zc.checked!==!!p.dead?[mk(p.id,p.name,"נפטר",blank,zc.checked?"כן":"לא")]:[]);
     for(const sid of p.spouses) if(P[sid]){ const fu=ms("הקשר עם "+P[sid].name), ul=el("label"), uc=el("input"); uc.type="checkbox"; ul.append(uc," לא בני זוג, הקשר נרשם בטעות"); fu.append(ul); get.push(()=>uc.checked?[mk(p.id,p.name,"קשר",blank,"ניתוק בן זוג",sid)]:[]); } S.more={_open:()=>{ more.open=true; setTimeout(()=>more.scrollIntoView({block:"start"}),30); }}; }
-  const fo=sec("משהו אחר שצריך לתקן"), ta=el("textarea"); ta.rows=2; ta.placeholder="למשל: שם נעורים, קשר משפחתי שגוי, אדם שמופיע פעמיים"; ta.setAttribute("aria-label","הערה"); fo.append(ta); get.push(()=>ta.value.trim().length>1?[mk(p.id,p.name,"תיקון",blank,ta.value.trim())]:[]);
+  const fo=sec("הערה או תיקון"), ta=el("textarea"); ta.rows=2; ta.placeholder="ההערה תופיע בכרטיס לכולם. למשל: אדם שמופיע פעמיים, פרט שגוי"; ta.setAttribute("aria-label","הערה"); fo.append(ta); get.push(()=>ta.value.trim().length>1?[mk(p.id,p.name,"תיקון",blank,ta.value.trim())]:[]);
   const ft=el("div","foot"), who=el("label","who"), wi=el("input"), err=el("div","err"), ok=el("button","pen full","שמירה"), dls=el("datalist"); err.setAttribute("role","alert"); dls.id="whoList"; [...new Set(DATA.people.filter(x=>x.g>=1&&!x.dead).map(x=>x.name))].forEach(n=>dls.append(new Option(n))); wi.setAttribute("list","whoList"); wi.value=LS.get("hessFiller")||""; wi.placeholder="השם שלכם"; wi.autocomplete="off"; who.append(el("b",null,"מי מעדכן?"),wi,dls); ft.append(who,err,ok); b.append(ft);
   const collect=()=>get.flatMap(g=>g()); dirty=()=>{ if(photo) return true; try{ return collect().length+conRows().length>0; }catch(e){ return true; } };
-  ok.onclick=async()=>{ err.textContent=""; let rows, crows; try{ rows=collect(); crows=conRows(); }catch(e){ err.textContent=e.message; return; } if(!rows.length&&!photo&&!crows.length){ err.textContent="עוד לא שיניתם כלום."; return; }
+  let force=false; ok.onclick=async()=>{ err.textContent=""; let rows, crows; try{ rows=collect(); crows=conRows(); }catch(e){ err.textContent=e.message; return; } if(!rows.length&&!photo&&!crows.length){ err.textContent="עוד לא שיניתם כלום."; return; }
+    if(API_URL&&!force){ ok.disabled=true; ok.textContent="בודק…"; try{ const j=await fetch(API_URL+"?api=subs").then(r=>r.json()); if(j.ok&&j.subs.length!==SUBS.length){ const fresh=j.subs.slice(base0).filter(r=>(r[2]===p.id||r[12]===p.id)&&r[1]!==(wi.value.trim()||LS.get("hessFiller"))); SUBS=j.subs; refresh(); if(fresh.length){ ok.disabled=false; ok.textContent="שמירה"; err.textContent=`בזמן שמילאתם נשמר עדכון ל${p.name} (ע״י ${[...new Set(fresh.map(r=>r[1]))].join(", ")}). כדאי לבדוק שלא תדרסו אותו.`; const a=el("button","add","לשמור בכל זאת"), b2=el("button","add","לצאת ולראות את העדכון"); a.onclick=()=>{ force=true; ok.click(); }; b2.onclick=()=>{ editing=false; dirty=()=>false; openPerson(P[p.id],T.y,true); }; err.append(" ",a," ",b2); return; } } }catch(e){} ok.disabled=false; ok.textContent="שמירה"; }
+    { const nn=s=>String(s).replace(/["'׳״\s]/g,""), dup=rows.find(r=>["ילד חדש","בן זוג חדש","הורה חדש","אדם חדש"].includes(r[2])&&DATA.people.some(q=>q.id!==r[0]&&nn(q.name)===nn(r[1])&&(r[2]!=="ילד חדש"||q.parents.includes(r[10])))); if(dup&&!force){ err.textContent=`״${dup[1]}״ כבר רשום בעץ. אולי מישהו הוסיף אותו לפניכם?`; const a=el("button","add","להוסיף בכל זאת"); a.onclick=()=>{ force=true; ok.click(); }; err.append(" ",a); return; } }
     const by=wi.value.trim(); if(by.length<2){ err.textContent="רק כתבו את השם שלכם, כדי שנדע מי עדכן."; wi.focus(); return; } LS.set("hessFiller",by); ok.disabled=true; ok.textContent="שומר…";
     try{ if(crows.length) await saveCon(by,crows); for(let i=0;i<rows.length;i+=20){ SUBS=await post({rows:rows.slice(i,i+20).map(r=>[by,...r])}); } }catch(e){ ok.disabled=false; ok.textContent="שמירה"; err.textContent="לא נשמר. מה שמילאתם עדיין כאן, אפשר ללחוץ שוב על שמירה."; return; }
     flash={t:"נשמר, וכבר מופיע בלוח. תודה!"}; if(photo) try{ SUBS=await post({photo:{by,id:p.id,name:P[p.id].name,data:photo}}); }catch(e){ flash={bad:true,t:"התמונה לא נשמרה. אפשר לנסות שוב דרך עריכה."+(rows.length?" שאר הפרטים נשמרו.":"")}; }
@@ -688,7 +697,7 @@ function updates(){ const seen=new Set(BASE), last={}, out=[];
     else if(kind==="קשר"&&(text==="אושר"||text==="ניתוק בן זוג"||String(text).startsWith("לאימות")||text==="הורה")){ if(!P[id]) continue; u.a=text==="אושר"?"אושר הקשר של ":"עודכן הקשר של "; u.who=[P[id]]; u.k=P[id]; }
     else if(kind==="קשר"){ if(!P[id]||!P[rel]) continue; u.a=String(text).startsWith("הורים")?"עודכנו ההורים של ":"עודכן קשר הזוגיות של "; u.who=[P[id]]; u.z=": "+(String(text).startsWith("הורים")?nameOfCouple(P[id]):dn(P[rel])); }
     else if(kind==="פרטי קשר"){ if(!P[id]) continue; u.a="עודכנו פרטי הקשר של "; u.who=[P[id]]; }
-    else if(kind==="תיקון"){ if(!P[id]) continue; u.a="נכתבה הערה על "; u.who=[P[id]]; } else continue; const L=out[out.length-1]; if(L&&L.by===u.by&&L.a===u.a&&u.a.startsWith("עודכנו הפרטים")&&L.who[0]===u.who[0]&&Math.abs(new Date(u.ts)-new Date(L.ts))<6e5) continue; out.push(u); } return out.reverse(); }
+    else if(kind==="תיקון"){ if(!P[id]) continue; u.a="נכתבה הערה על "; u.who=[P[id]]; const t=String(text||"").replace(/\s+/g," "); u.z=": "+(t.length>90?t.slice(0,90)+"…":t); } else continue; const L=out[out.length-1]; if(L&&L.by===u.by&&L.a===u.a&&u.a.startsWith("עודכנו הפרטים")&&L.who[0]===u.who[0]&&Math.abs(new Date(u.ts)-new Date(L.ts))<6e5) continue; out.push(u); } return out.reverse(); }
 function upRow(u){ const d=el("div","up"); d.append(u.a,nameLinks(u.who),u.z); if(u.k){ d.append(", "); d.append(lineageEl(u.k)); } d.append(el("small",null,`${u.by}, ${fmtWhen(u.ts)}`)); return d; }
 function renderLog(){ const U=updates(), f=$("log"); let n=60; const draw=()=>{ f.replaceChildren(...U.slice(0,n).map(upRow)); if(U.length>n){ const b=el("button","out","הצגת עוד"); b.onclick=()=>{ n+=60; draw(); }; f.append(b); } }; draw(); }
 
@@ -958,7 +967,18 @@ function applySubs(subs){ let n=0;
       DATA.events.push({kind,ids,d:+d,m:+m,y:+y||0,cert,alt:"",note}); if(kind==="פטירה") P[id].dead=true; n++; } }
   return n; }
 initCon();
-if(API_URL) fetch(API_URL+"?api=subs").then(r=>r.json()).then(j=>{ if(!j.ok) return; SUBS=j.subs; refresh(); if(editing) return; if($("dlg").open){ const p=P[$("dlg").dataset.id]; if(p) openPerson(p,T.y,true); } else if(direct) goDirect(); }).catch(()=>{ $("missShort").textContent="העדכונים לא נטענו. אפשר לרענן את הדף."; });
+let first=true, busy=false;
+/* טעינה, ואחר כך בדיקה כל דקה ובכל חזרה לאפליקציה: מה שאחרים שמרו מופיע לבד */
+function pull(){ if(!API_URL||busy) return; busy=true; fetch(API_URL+"?api=subs",{cache:"no-store"}).then(r=>r.json()).then(j=>{ busy=false; if(!j.ok) return; const L=j.subs, same=L.length===SUBS.length&&(!L.length||L[L.length-1][0]===SUBS[SUBS.length-1][0]); if(same&&!first) return; SUBS=L; const y=scrollY, cardY=$("dlgBody").scrollTop; refresh(); scrollTo(0,y); if(editing){ first=false; return; } if($("dlg").open){ const p=P[$("dlg").dataset.id]; if(p&&p.id){ openPerson(p,T.y,true); $("dlgBody").scrollTop=cardY; } } else if(first&&direct) goDirect(); first=false; }).catch(()=>{ busy=false; if(first) $("missShort").textContent="העדכונים לא נטענו. אפשר לרענן את הדף."; }); }
+pull(); setInterval(()=>{ if(document.visibilityState==="visible") pull(); },60000); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(); }); addEventListener("focus",pull);
+/* אפליקציה: התקנה בלי הודעות קופצות; גרסה חדשה נטענת לבד */
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+let deferredInstall=null; const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone; if(!standalone) $("instBox").hidden=false;
+addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; }); addEventListener("appinstalled",()=>{ $("instBox").hidden=true; });
+$("instBtn").onclick=async()=>{ if(deferredInstall){ deferredInstall.prompt(); const r=await deferredInstall.userChoice; deferredInstall=null; if(r.outcome==="accepted") $("instBox").hidden=true; return; }
+  const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1), inApp=/WhatsApp|FBAN|FBAV|Instagram|Line\//.test(ua), android=/Android/.test(ua), safariMac=/Macintosh/.test(ua)&&/Safari/.test(ua)&&!/Chrome|Edg/.test(ua), fx=/Firefox/.test(ua);
+  const steps=inApp?["האתר נפתח כרגע בתוך וואטסאפ. לוחצים על שלוש הנקודות (או על סמל השיתוף) ובוחרים ״פתיחה בדפדפן״.","ואז ממשיכים לפי ההוראות שיופיעו שם."]:ios?["לוחצים על כפתור השיתוף של ספארי (ריבוע עם חץ למעלה, בתחתית המסך).","גוללים ובוחרים ״הוספה למסך הבית״.","לוחצים ״הוסף״. האייקון של סבא וסבתא יופיע במסך הבית."]:android?["לוחצים על שלוש הנקודות בפינת הדפדפן.","בוחרים ״התקנת האפליקציה״ או ״הוספה למסך הבית״.","מאשרים. האייקון יופיע במסך הבית."]:safariMac?["בתפריט ״קובץ״ של ספארי בוחרים ״הוספה ל-Dock״.","מאשרים, והאפליקציה תופיע ב-Dock."]:fx?["פיירפוקס לא מתקין אפליקציות כאלה.","אפשר לפתוח את הקישור בכרום או באדג׳ ולהתקין משם, או פשוט לשמור אותו במועדפים."]:["בשורת הכתובת למעלה, בצד, יש סמל קטן של מחשב עם חץ. לוחצים עליו.","או: תפריט הדפדפן (שלוש נקודות) ← ״שמירה ושיתוף״ ← ״התקנת הדף כאפליקציה״.","מאשרים. האפליקציה תיפתח בחלון משלה ותופיע בתפריט ההתחלה."];
+  trail=[]; editing=false; dirty=()=>false; $("dlg").dataset.id=""; const b=$("dlgBody"), ci=el("div","ci"), ol=el("ol"); steps.forEach(t=>ol.append(el("li",null,t))); ol.style.lineHeight="1.6"; ci.append(el("h2",null,"התקנת האפליקציה"),el("p","lead","האפליקציה היא אותו לוח בדיוק, עם אייקון משלה. היא מתעדכנת לבד, ואין צורך להתקין שוב."),ol); b.replaceChildren(bar(),ci); if(!$("dlg").open) $("dlg").showModal(); };
 </script>
 </body>
 </html>
