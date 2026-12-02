@@ -527,8 +527,7 @@ function renderMonth(){
 function renderWeek(){ const box=$("calBox"), a=fromRD(wk), z=fromRD(wk+6); box.replaceChildren(); $("day").hidden=true;
   $("pTitle").textContent=a.m===z.m?mName(z.y,z.m):`${mName(a.y,a.m)}–${mName(z.y,z.m)}`; arrows("שבוע קודם","שבוע הבא");
   const g=el("div","week"); for(let i=0;i<7;i++){ const rd=wk+i, h=fromRD(rd), s=el("div","wd"+(rd===todayRD?" today":"")), t=el("div","h"), l=el("div"), evs=eventsOn(h,visible), c=el("span",null,(rd===todayRD?"היום, ":"")+DW[rd%7].replace("יום ","")+" ");
-    c.append(civ(gShort(rd))); t.append(el("b",null,hebDay(h)),c); for(const e of evs){ const x=el("div","we"), b=el("b"), k=el("div","k t-"+e.t); b.append(nameLinks(e.ps,h.y),turns(e,h.y)); k.append(icon(e.t),el("span","k",kindLine(e,h.y))); x.className="we t-"+e.t; x.append(b,k); l.append(x); } if(!evs.length){ l.className="no"; l.textContent="אין אירועים"; }
-    s.append(t,l); g.append(s); } box.append(g); }
+    c.append(civ(gShort(rd))); t.append(el("b",null,hebDay(h)),c); for(const e of evs){ const x=el("div","we"), b=el("b"), k=el("div","k t-"+e.t); b.append(nameLinks(e.ps,h.y),turns(e,h.y)); k.append(icon(e.t),el("span","k",kindLine(e,h.y))); x.className="we t-"+e.t; x.append(b,k); l.append(x); }    s.append(t,l); g.append(s); } box.append(g); }
 function renderCal(){ $("vWeek").setAttribute("aria-pressed",view==="week"); $("vMonth").setAttribute("aria-pressed",view==="month"); view==="week"?renderWeek():renderMonth(); }
 function render(){ renderSoon(); renderCal(); }
 function mStep(y,m,d){ const ms=monthsOf(y), i=ms.indexOf(m)+d; return i<0?{y:y-1,m:6}:i>=ms.length?{y:y+1,m:7}:{y,m:ms[i]}; }
