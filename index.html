@@ -383,6 +383,14 @@ body{line-height:1.5}
 .talk .ntag{display:inline-block;font-size:.76rem;font-weight:600;color:var(--berry-d);background:var(--blush);border-radius:3px;padding:1px 8px;margin-bottom:5px}.talk .note1.q{background:#eef4f8}.talk .note1.q .ntag{color:#1d4a63;background:#d9e8f1}
 .talk .rep{border-inline-start:2px solid #e3d3c4;margin:9px 0 0;padding-inline-start:10px}.talk .note1.q .rep{border-color:#bcd3e0}.talk .rep p{margin:0;white-space:pre-line}.talk .rep small{color:var(--soft);font-size:.82rem;margin-inline-end:10px}
 .talk .nact{display:flex;gap:16px;margin-top:6px}.talk .add{min-height:34px;padding:2px 0;font-size:.9rem}.talk .rep .add{min-height:28px;font-size:.82rem;color:var(--soft)}.talk .mx{margin-top:8px}.talk .mx select,.talk .mx textarea{width:100%;margin:6px 0;border:1.5px solid #cdbfc2;border-radius:4px;background:#fff;padding:8px 10px;font:inherit}.talk>.help{margin:6px 0}.talk .mx.w{background:#fff;border:1px solid var(--line)}
+/* כרטיס אדם: התיאור בראש, סיפורים, פרטים שקטים, ובסוף השיחה בתיבה נפרדת (3/12/2026) */
+.card .desc{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.card .desc p{font-size:1.07rem;line-height:1.8;margin:0 0 .9em;max-width:62ch;white-space:pre-line}.card .desc p:last-child{margin-bottom:0}.card .desc h3{font-size:1.12rem;margin:16px 0 6px}
+.card .desc+.about{margin-top:20px}.card .about p{line-height:1.7}
+.card dl.rel2{border-top:1px solid var(--line);margin-top:18px;padding-top:2px}
+.card .quiet{color:var(--soft);font-size:.84rem;line-height:1.55;margin-top:18px}.card .quiet>div+div{margin-top:4px}
+.card .talk{border:1px solid #ddd3c6;border-top:3px solid #c9b8a4;background:#f5f0e8;border-radius:4px;margin:26px 0 0;padding:12px 14px 10px;font-size:.92rem;line-height:1.5}
+.card .talk h3.lh{font-family:var(--font);font-size:.98rem;font-weight:700;color:#5b4f47;margin:0 0 2px}.card .talk h3.lh small{font-weight:400;color:var(--soft);font-size:.84rem}
+.card .talk .note1{background:#fff;border:1px solid #e9e0d4;border-radius:4px}.card .talk .note1.q{background:#f7fafc;border-color:#d6e4ec}.card .talk .rep{margin-inline-start:12px}.card .talk>.help{color:var(--soft)}
 </style>
 </head>
 <body>
@@ -496,16 +504,21 @@ function occurs(e,Y){
   return {m,d:Math.min(e.d,monthDays(Y,m))};
 }
 const yearsTxt=(e,Y)=>{ if(!e.y||!e.sure) return ""; const n=Y-e.y; if(n<=0) return "";
-  return e.kind==="לידה"?(e.t==="hist"?`${n} שנה להולדת`:`גיל ${n}`):e.kind==="נישואין"?`${n} שנות נישואין`:`${n} שנה`; };
+  const p=e.ps[0], yrs=n===1?"שנה":n===2?"שנתיים":n<=10?n+" שנים":n+" שנה";
+  if(e.kind==="לידה") return p.dead?`${yrs} להולדת${sexOf(p)==="f"?"ה":"ו"}`:n<120?`גיל ${n}`:"";
+  if(e.kind==="נישואין") return e.ps.some(q=>q.dead)?"":n===1?"שנה לנישואין":n===2?"שנתיים לנישואין":`${n} שנות נישואין`;
+  return yrs; };
+/* זוג שאחד מהם נפטר: בלי ספירה, רק שנת הנישואין */
+const wedYear=e=>e.kind==="נישואין"&&e.y&&e.ps.some(q=>q.dead)?"נישאו בשנת "+gem(e.y%1000):"";
 const couple=(a,b)=>{ const sa=a.split(" "), sb=b.split(" "); return sa.length>1&&sb.length>1&&sa[sa.length-1]===sb[sb.length-1]?sa.slice(0,-1).join(" ")+" ו"+b:a+" ו"+b; };
 const dn=p=>p.name+(p.dead?" ז״ל":""); const coupleP=(p,q)=>{ const c=couple(p.name,q.name), f=c.slice(0,c.length-q.name.length-2); return f+(p.dead&&!q.dead?" ז״ל":"")+" ו"+dn(q); };
 const label=e=>e.ps.length===2?coupleP(e.ps[0],e.ps[1]):e.ps.map(dn).join(" ו");
-const kindWord=e=>e.kind==="פטירה"?"פטירה":e.kind==="נישואין"?"יום נישואין":e.t==="hist"?(e.kind==="נישואין"?"יום נישואין":"ציון יום הולדת"):"יום הולדת";
+const kindWord=e=>e.kind==="פטירה"?"פטירה":e.kind==="נישואין"?"יום נישואין":e.ps[0].dead?"ציון יום הולדת":"יום הולדת";
 /* שם קצר לנייד: בלי שם המשפחה. תואר (סבא/סבתא/דוד/דודה) נשאר עם השם הפרטי */
 function nameParts(e){ const full=label(e).replace(/ ז״ל/g,""), w=full.split(" "); if(w.length<2) return [full,""];
   const keep=/^(סבא|סבתא|דוד|דודה)$/.test(w[0])&&e.ps[0].g<=0&&e.ps.length===1?Math.min(2,w.length):w.length-1;
   return [w.slice(0,keep).join(" "), w.slice(keep).join(" ")]; }
-const eventsOn=(h,filterFn)=>EV.filter(e=>filterFn(e)&&(o=>o.m===h.m&&o.d===h.d)(occurs(e,h.y))).sort((a,b)=>a.g-b.g);
+const eventsOn=(h,filterFn)=>EV.filter(e=>filterFn(e)&&!(e.y&&h.y<e.y)&&(o=>o.m===h.m&&o.d===h.d)(occurs(e,h.y))).sort((a,b)=>a.g-b.g);
 
 /* ---------- מצב ---------- */
 const MEM={}, LS={get(k){try{return localStorage.getItem(k)}catch(e){return MEM[k]||null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){MEM[k]=v}}};
@@ -590,9 +603,10 @@ let heroRun=0;
 function ageBubble(n,turn){ const b=el("span","ag"+(turn?" turn":""),n), t=turn?"בן/בת "+n+" ביום ההולדת הזה":n===0?"פחות משנה":"גיל "+n; b.title=t; b.setAttribute("role","img"); b.setAttribute("aria-label",t); return b; }
 function ageOf(p){ const e=birthOf(p); if(p.dead||!e||!e.y||!e.sure) return null; const o=occurs(e,T.y), n=T.y-e.y-(toRD(T.y,o.m,o.d)>todayRD?1:0); return n>=0&&n<120?n:null; }
 const ageTag=p=>{ const n=ageOf(p); return n==null?"":ageBubble(n); };
-const turns=(e,Y)=>e.t==="birth"&&e.y&&e.sure&&!e.ps[0].dead&&Y>e.y?ageBubble(Y-e.y,true):"";
+const turns=(e,Y)=>e.kind==="לידה"&&e.y&&e.sure&&!e.ps[0].dead&&Y>e.y&&Y-e.y<120?ageBubble(Y-e.y,true):"";
 /* ---------- אירועים: שורה, ורשימת השבוע הקרוב ---------- */
-const kindLine=(e,Y)=>[kindWord(e),e.t==="birth"?"":yearsTxt(e,Y),e.ps[0].ctx||"",e.sure?"":"לאימות"].filter(Boolean).join(" · ");
+/* הגיל של חיים מופיע בעיגול (turns), לא בשורה. זוג שאחד מהם נפטר: שנת הנישואין במקום ספירה */
+const kindLine=(e,Y)=>[kindWord(e),e.kind==="לידה"&&!e.ps[0].dead?"":yearsTxt(e,Y)||wedYear(e),e.ps[0].ctx||"",e.sure?"":"לאימות"].filter(Boolean).join(" · ");
 function evRow(e,rd){ const h=fromRD(rd), r=el("div","ev t-"+e.t), p=e.ps[0], x=el("div","b"), nm=el("span","nm"), k=el("span","k");
   r.append(e.ps.length===1&&(e.t==="birth"||p.photo)?avatar(p,e.t):iconAv(e.t)); nm.append(nameLinks(e.ps,h.y),turns(e,h.y)); k.append(icon(e.t)," "+kindLine(e,h.y)); x.append(nm,k);
   if(e.ps.length===1){ const l=el("span","r"); l.append(lineageEl(p)); x.append(l); } r.append(x); return r; }
@@ -757,7 +771,7 @@ function openPerson(p,Y=T.y,back=false){
   const fs=fullTree(); if(fs&&$("dlg").contains(fs.box)) setFull(fs,false); const b=$("dlgBody"); b.replaceChildren(); const ci=el("div","ci"), q=P[trail[trail.length-1]];
   b.append(bar(q&&(()=>{ trail.pop(); openPerson(q,Y,true); }),q&&"חזרה ל"+dn(q))); if(flash){ const m=el("div","msg"+(flash.bad?" bad":""),flash.t); m.setAttribute("role","status"); b.append(m); flash=null; } b.append(ci);
   if(p.photo) loadPhoto(p.photo).then(src=>{ if(src&&$("dlg").dataset.id===p.id&&ci.isConnected){ const im=el("img"); im.alt="תמונה של "+p.name; im.src=src; b.prepend(im); } });
-  const h2=el("h2",null,p.name+(p.nee?` (לבית ${p.nee})`:"")+(p.dead?" ז״ל":"")); h2.append(ageTag(p)); ci.append(h2); const wh=el("div","where"); wh.append(lineageEl(p)); ci.append(wh); const rc=relCard(p); if(rc) ci.append(rc); const I0=p.g<=0&&!isFounder(p)&&STORIES[p.id]&&STORIES[p.id].intro||"", top=I0.length<=420?I0:I0.split("\n\n")[0]; if(top) ci.append(el("p","who1",top)); const lt=linTree(p); if(lt) ci.append(el("h3","lh","השושלת המשפחתית"),lt); if(lt||p.g<=0){ const fb=BRANCH_OF(p), gb=el("button","add","לעץ המלא: "+famName(fb)); gb.onclick=()=>goFamily(fb); ci.append(gb); } const cs=conSec(p);
+  const h2=el("h2",null,p.name+(p.nee?` (לבית ${p.nee})`:"")+(p.dead?" ז״ל":"")); h2.append(ageTag(p)); ci.append(h2); const wh=el("div","where"); wh.append(lineageEl(p)); ci.append(wh); const rc=relCard(p); if(rc) ci.append(rc); const lt=linTree(p); if(lt) ci.append(el("h3","lh","השושלת המשפחתית"),lt); if(lt||p.g<=0){ const fb=BRANCH_OF(p), gb=el("button","add","לעץ המלא: "+famName(fb)); gb.onclick=()=>goFamily(fb); ci.append(gb); } const cs=conSec(p);
   const evs=EV.filter(e=>e.ids.includes(p.id)), box=el("div"); box.style.marginTop="14px"; evs.forEach(e=>box.append(evLine(e,Y,p)));
   const miss=(t,key)=>{ if(p.far||p.show) return; const w=el("div","evl"), k=el("button","add",t); k.onclick=()=>openEdit(p,key); w.append(icon("miss"),k); box.append(w); };
   if(!evs.some(e=>e.kind==="לידה")) miss("תאריך הלידה חסר. להוספה","לידה:"); if(p.dead&&!evs.some(e=>e.kind==="פטירה")) miss("תאריך הפטירה חסר. להוספה","פטירה:");
@@ -766,10 +780,18 @@ function openPerson(p,Y=T.y,back=false){
   const pl=q=>{ const a=nameBtn(q,0,Y); a.className="plink"; return a; };
   const row=(k,list,dates)=>{ list=list.filter(Boolean); if(!list.length) return; dl.append(el("dt",null,k)); const dd=el("dd"); list.forEach((q,i)=>{ if(dates){ const d=el("div","kid"); d.append(pl(q),ageTag(q),el("span",null," · "+dateOf(q))); dd.append(d); } else { if(i) dd.append(" ו"); dd.append(pl(q),ageTag(q)); } }); dl.append(dd); };
   row("הורים",p.parents.map(i=>P[i])); row(p.spouses.length>1?"בני זוג":sexOf(p)==="f"?"בן זוג":sexOf(p)==="m"?"בת זוג":"בן או בת זוג",p.spouses.map(i=>P[i])); row("ילדים",DATA.people.filter(c=>c.parents.includes(p.id)),true);
-  if(p.g>=1||p.ext) dl.append(el("dt",null,"משפחה"),el("dd",null,famName(p.branch))); if(p.notes) dl.append(el("dt",null,"הערות"),el("dd",null,p.notes)); ci.append(dl);
+  if(p.g>=1||p.ext) dl.append(el("dt",null,"משפחה"),el("dd",null,famName(p.branch)));
+  /* סדר הכרטיס מכאן: התיאור (כמה פסקאות), הסיפורים, הקשרים במשפחה, שורה שקטה של פרטים, ובסוף השיחה על הכרטיס.
+     ההערות מהמאגר (notes): כשאין תיאור הן בין הפרטים; כשיש תיאור הן בשורה השקטה, אלא אם הן כבר כתובות בתיאור */
+  const s0=STORIES[p.id]||{}, intro=s0.intro||"", bio=s0.bio||"", sts=[...(s0.stories||[]),...(SUBST[p.id]||[])], flat=x=>String(x||"").replace(/\s+/g," ").trim(), nt=flat(p.notes), hasD=!!(intro||bio);
+  const paras=(host,x)=>String(x).split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean).forEach(s=>host.append(el("p",null,s)));
+  if(hasD){ const ab=el("div","desc"); if(intro) paras(ab,p.dead?intro.replace(/^(.{3,60}?)(?=,| היה | הייתה | נולד)/,(m,x)=>/ז.ל/.test(x)?x:x+" ז״ל"):intro); if(bio){ if(intro) ab.append(el("h3",null,"קורות חיים")); paras(ab,bio); } ci.append(ab); }
+  if(sts.length){ const sb=el("div","about"); sb.append(el("h3",null,"סיפורים")); for(const st of sts){ const d=el("details"); d.append(el("summary",null,st.title),el("p",null,st.text)); if(st.source) d.append(el("div","src",st.source)); sb.append(d); } ci.append(sb); }
+  if(nt&&!hasD) dl.append(el("dt",null,"הערות"),el("dd",null,p.notes)); if(dl.childNodes.length){ if(hasD||sts.length) dl.classList.add("rel2"); ci.append(dl); }
   if(false){ const quick=(t,k)=>{ const a=el("button","add",t); a.onclick=()=>openEdit(p,k); const d=el("div"); d.append(a); ci.append(d); }; const can=canAdd(p); if(can.kid) quick("הוספת ילד או ילדה","child"); if(can.sp) quick("הוספת בן או בת זוג","spouse"); if(can.sib) quick("הוספת אח או אחות","sib"); if(can.par) quick("הוספת אב או אם","par"); if(!p.photo) quick("הוספת תמונה","photo"); quick("הוספת סיפור או זיכרון","story"); }
-  if(cs) ci.append(cs); if(PH0[p.id]&&p.photo===PH0[p.id].src) ci.append(el("div","last","התמונה: "+PH0[p.id].credit)); ci.append(talkEl(p)); const le=lastEdit(p.id); if(le) ci.append(el("div","last",le)); if(addedRow(p)){ const k=el("button","add","נוסף בטעות? למחיקה"); k.type="button"; k.onclick=()=>openEdit(p,"del"); ci.append(k); }
-  const mine=SUBST[p.id]||[], only=top&&top===I0&&!mine.length&&!(STORIES[p.id].stories||[]).length&&!STORIES[p.id].bio, s0=STORIES[p.id], s=s0||mine.length?{...s0,stories:[...(s0&&s0.stories||[]),...mine]}:null; if(s){ const ab=el("div",only?"":"about"); if(s.intro&&s.intro!==top) ab.append(el("p",null,p.dead?s.intro.replace(/^(.{3,60}?)(?=,| היה | הייתה | נולד)/,(m,x)=>/ז.ל/.test(x)?x:x+" ז״ל"):s.intro)); if(s.stories&&s.stories.length){ ab.append(el("h3",null,"סיפורים")); for(const st of s.stories){ const d=el("details"); d.append(el("summary",null,st.title),el("p",null,st.text)); if(st.source) d.append(el("div","src",st.source)); ab.append(d); } } if(s.bio) ab.append(el("h3",null,"קורות חיים"),el("p",null,s.bio)); ci.append(ab); }
+  if(cs) ci.append(cs);
+  const qt=el("div","quiet"), le=lastEdit(p.id); if(nt&&hasD&&!flat(intro+" "+bio).includes(nt)) qt.append(el("div",null,"פרטים: "+nt)); if(PH0[p.id]&&p.photo===PH0[p.id].src) qt.append(el("div",null,"התמונה: "+PH0[p.id].credit)); if(le) qt.append(el("div",null,le)); if(qt.childNodes.length) ci.append(qt);
+  if(addedRow(p)){ const k=el("button","add","נוסף בטעות? למחיקה"); k.type="button"; k.onclick=()=>openEdit(p,"del"); ci.append(k); } ci.append(talkEl(p));
   const ft=el("div","foot"), pen=el("button","pen full"); pen.append(icon("pen"),"עריכה והשלמת פרטים"); pen.onclick=()=>openEdit(p); ft.append(pen); b.append(ft);
   if(!$("dlg").open) $("dlg").showModal(); b.scrollTop=0;
 }
@@ -852,7 +874,7 @@ function miniForm(host,o){ if(host.querySelector(":scope>.mx")) return; const x=
     try{ SUBS=await post({rows:[o.row(by,v,ts?ts.value:"")]}); }catch(z){ ok.disabled=false; ok.textContent=was; err.textContent="לא נשמר. מה שכתבתם עדיין כאן, אפשר לנסות שוב."; return; }
     refresh(); o.done(); }; }
 function talkEl(p){ const notes=SUBL.filter(r=>r[4]==="תיקון"&&rcell(r[2])===p.id&&rcell(r[11])), keys=new Set(notes.map(rowKey)), reps=SUBL.filter(r=>r[4]==="תגובה"&&keys.has(rcell(r[12])));
-  const w=el("div","notes talk"); w.append(el("h3","lh","שיחה על הכרטיס")); if(!notes.length) w.append(el("div","help","משהו לא נכון, או שאלה על תאריך או קשר? כותבים כאן, וכולם יכולים לענות."));
+  const w=el("div","notes talk"); const th=el("h3","lh","שיחה על הכרטיס"); th.append(el("small",null," · הערות ושאלות של בני המשפחה")); w.append(th); if(!notes.length) w.append(el("div","help","משהו לא נכון, או שאלה על תאריך או קשר? כותבים כאן, וכולם יכולים לענות."));
   const reopen=()=>{ openPerson(P[p.id]||p,T.y,true); setTimeout(()=>{ const n=$("dlgBody").querySelector(".talk"); if(n) n.scrollIntoView({block:"start"}); },60); };
   const del=(host,r,what,also)=>miniForm(host,{title:`למחוק את ${what}?`+(also?" התגובות עליה יימחקו איתה.":""),ok:"כן, למחוק",row:by=>undoRow(by,r,"מחיקת "+what+": "+short(rcell(r[11]))),done:reopen});
   for(const r of notes.slice().reverse()){ const k=rowKey(r), d=el("div","note1"+(rcell(r[12])==="דיון"?" q":"")), act=el("div","nact"), rb=el("button","add","תגובה"), db=el("button","add","מחיקה"), R=reps.filter(x=>rcell(x[12])===k);
